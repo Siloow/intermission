@@ -19,6 +19,7 @@ The folder:
 
     show.json cues.json rig.json looks.json osc_map.json library.json
     composition.json          Resolume's composition as last seen (names only)
+    analysis.json             what the music does per bar (analyse_music.py)
     audio/                    the bounces, and .peaks/ with their waveforms
     library/                  the Library's media, .thumbs/ inside
     light-looks/              looks rendered as band stills, for the lights layer
