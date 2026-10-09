@@ -227,6 +227,49 @@ def p_identify(t, S, B):
     return (S.FI == step).astype(float)
 
 
+# ---- added 2026-10-08 (VJ draft): suspense, long builds, half-time ----------
+def p_heartbeat(t, S, B):
+    # lub-dub once a bar: a hit on the one, a softer one a shade later
+    ph = (t * B / 4) % 1.0
+    v = max(math.exp(-ph * 7), 0.55 * math.exp(-(ph - 0.18) * 9) if ph >= 0.18 else 0.0)
+    return np.full(S.w, min(1.0, v))
+def p_half_pulse(t, S, B):
+    s, f = _steps(t, B, 0.5)                                   # a hit every two beats
+    return np.full(S.w, env(f, 4))
+def p_tremor(t, S, B):
+    # a low, uneasy shimmer: every fixture jittering around a dim level
+    r = S.fix_rand
+    v = 0.22 + 0.10 * np.sin(TAU * (t * 16 + r[:, 6])) + 0.06 * np.sin(TAU * (t * 23 + r[:, 7]))
+    return S.per_fixture(np.clip(v, 0, 1))
+def p_ripple(t, S, B):
+    s, f = _steps(t, B, 1)                                     # from you outward, every beat
+    return head(S.RN - (f * 1.4 - 0.2), 0.25) * env(f, 1.5)
+def p_slow_rotate(t, S, B):
+    return 0.06 + 0.94 * head(wrap(S.ANG / TAU - t), 0.2)      # a beam going around you, slowly
+def p_swell_16(t, S, B):
+    # sixteen bars from almost nothing to everything, shimmering more as it goes
+    r = S.fix_rand
+    base = 0.06 + 0.76 * t * t
+    shimmer = 0.18 * t * np.sin(TAU * (t * 96 + r[:, 0]))
+    return S.per_fixture(np.clip(base + shimmer, 0, 1))
+def p_stutter(t, S, B):
+    s, f = _steps(t, B, 1)
+    if s % 4 == 3:                                             # four flashes on the last beat
+        return np.full(S.w, 1.0 if (f * 4) % 1.0 < 0.5 else 0.0)
+    return np.full(S.w, 0.45 * env(f, 3))
+def p_bars_chase(t, S, B):
+    s, f = _steps(t, B, 1)                                     # one pixel bar at a time, pars dim
+    bar_cells = [i for i, c in enumerate(S.cells) if c["kind"] == "bar"]
+    n = max(1, len(bar_cells))
+    lit = S.FI == bar_cells[s % n] if bar_cells else np.zeros(S.w, bool)
+    return np.where(S.BAR, lit * env(f, 2.5), 0.12)
+def p_dark_glimmer(t, S, B):
+    # near black, with rare single twinkles: for holding a breath
+    r = S.col_rand
+    rate = 1 + (r[:, 2] * 3).astype(int)
+    return 0.5 * np.maximum(0, np.sin(TAU * (rate * t + r[:, 3]))) ** 40
+
+
 CATEGORIES = ["Wash", "Sweep", "Chase", "Rhythm", "Strobe", "Build", "Colour", "Bars", "Utility"]
 PRESETS = [
     # name,           fn,              bars, category, what
@@ -235,6 +278,8 @@ PRESETS = [
     ("glow-drift",    p_glow_drift,    8, "Wash",    "every fixture drifting on its own, slowly"),
     ("candle",        p_candle,        2, "Wash",    "a warm, uneven flicker"),
     ("full",          p_full,          1, "Wash",    "everything on, steady"),
+    ("tremor",        p_tremor,        1, "Wash",    "a low, uneasy shimmer on every fixture"),
+    ("dark-glimmer",  p_dark_glimmer,  4, "Wash",    "near black with rare twinkles: holding a breath"),
 
     ("wave",          p_wave,          2, "Sweep",   "a smooth sine travelling across the stage"),
     ("sweep-lr",      p_sweep_lr,      2, "Sweep",   "a soft head crossing the stage, left to right on the plan"),
@@ -244,6 +289,8 @@ PRESETS = [
     ("sweep-in",      p_sweep_in,      2, "Sweep",   "from the far edges in toward you"),
     ("rotate",        p_rotate,        2, "Sweep",   "a beam of light going around you"),
     ("rotate-back",   p_rotate_back,   2, "Sweep",   "around you the other way"),
+    ("ripple",        p_ripple,        1, "Sweep",   "every beat a ring from you outward"),
+    ("slow-rotate",   p_slow_rotate,   8, "Sweep",   "a beam going around you, slowly"),
 
     ("chase",         p_chase,         1, "Chase",   "eighth notes, zone by zone across the stage"),
     ("chase-pairs",   p_chase_pairs,   1, "Chase",   "mirrored pairs, from the middle out"),
@@ -257,16 +304,20 @@ PRESETS = [
     ("offbeat",       p_offbeat,       1, "Rhythm",  "hits on the and"),
     ("downbeat",      p_downbeat,      1, "Rhythm",  "one long hit per bar"),
     ("gate",          p_gate,          1, "Rhythm",  "a sixteenth-note trance gate"),
+    ("heartbeat",     p_heartbeat,     1, "Rhythm",  "lub-dub once a bar, for suspense"),
+    ("half-pulse",    p_half_pulse,    1, "Rhythm",  "a hit every two beats: half time"),
 
     ("strobe",        p_strobe,        1, "Strobe",  "eighth-note strobe"),
     ("strobe-16",     p_strobe_16,     1, "Strobe",  "sixteenth-note strobe, short flashes"),
     ("strobe-random", p_strobe_random, 2, "Strobe",  "fixtures flashing at random, on the sixteenths"),
     ("blinder",       p_blinder,       1, "Strobe",  "one full flash on the downbeat"),
+    ("stutter",       p_stutter,       1, "Strobe",  "steady, then four flashes on the last beat"),
 
     ("build",         p_build,         4, "Build",   "brighter and busier toward the end"),
     ("riser-strobe",  p_riser_strobe,  4, "Build",   "a strobe speeding up over four bars"),
     ("riser-sweep",   p_riser_sweep,   4, "Build",   "sweeps speeding up over four bars"),
     ("fill-up",       p_fill_up,       4, "Build",   "fixtures joining one by one, outside in"),
+    ("swell-16",      p_swell_16,      16, "Build",  "sixteen bars from nothing to everything"),
 
     ("hue-sweep",     p_hue_sweep,     4, "Colour",  "colour travelling across the stage"),
     ("hue-rotate",    p_hue_rotate,    4, "Colour",  "colour going around you"),
@@ -274,6 +325,7 @@ PRESETS = [
 
     ("bar-scan",      p_bar_scan,      1, "Bars",    "a dot running along each pixel bar"),
     ("sparkle",       p_sparkle,       2, "Bars",    "pixels and pars twinkling at random"),
+    ("bars-chase",    p_bars_chase,    1, "Bars",    "one pixel bar at a time, on the beat"),
 
     ("identify",      p_identify,      4, "Utility", "one fixture at a time, in patch order, to check it"),
 ]

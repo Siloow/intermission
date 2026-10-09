@@ -15,6 +15,8 @@ them, or a Colorize on top. The Colour category carries its own.
 | `glow-drift.mp4` | 8 | every fixture drifting on its own, slowly |
 | `candle.mp4` | 2 | a warm, uneven flicker |
 | `full.mp4` | 1 | everything on, steady |
+| `tremor.mp4` | 1 | a low, uneasy shimmer on every fixture |
+| `dark-glimmer.mp4` | 4 | near black with rare twinkles: holding a breath |
 
 ## Sweep
 
@@ -28,6 +30,8 @@ them, or a Colorize on top. The Colour category carries its own.
 | `sweep-in.mp4` | 2 | from the far edges in toward you |
 | `rotate.mp4` | 2 | a beam of light going around you |
 | `rotate-back.mp4` | 2 | around you the other way |
+| `ripple.mp4` | 1 | every beat a ring from you outward |
+| `slow-rotate.mp4` | 8 | a beam going around you, slowly |
 
 ## Chase
 
@@ -49,6 +53,8 @@ them, or a Colorize on top. The Colour category carries its own.
 | `offbeat.mp4` | 1 | hits on the and |
 | `downbeat.mp4` | 1 | one long hit per bar |
 | `gate.mp4` | 1 | a sixteenth-note trance gate |
+| `heartbeat.mp4` | 1 | lub-dub once a bar, for suspense |
+| `half-pulse.mp4` | 1 | a hit every two beats: half time |
 
 ## Strobe
 
@@ -58,6 +64,7 @@ them, or a Colorize on top. The Colour category carries its own.
 | `strobe-16.mp4` | 1 | sixteenth-note strobe, short flashes |
 | `strobe-random.mp4` | 2 | fixtures flashing at random, on the sixteenths |
 | `blinder.mp4` | 1 | one full flash on the downbeat |
+| `stutter.mp4` | 1 | steady, then four flashes on the last beat |
 
 ## Build
 
@@ -67,6 +74,7 @@ them, or a Colorize on top. The Colour category carries its own.
 | `riser-strobe.mp4` | 4 | a strobe speeding up over four bars |
 | `riser-sweep.mp4` | 4 | sweeps speeding up over four bars |
 | `fill-up.mp4` | 4 | fixtures joining one by one, outside in |
+| `swell-16.mp4` | 16 | sixteen bars from nothing to everything |
 
 ## Colour
 
@@ -82,6 +90,7 @@ them, or a Colorize on top. The Colour category carries its own.
 |---|---|---|
 | `bar-scan.mp4` | 1 | a dot running along each pixel bar |
 | `sparkle.mp4` | 2 | pixels and pars twinkling at random |
+| `bars-chase.mp4` | 1 | one pixel bar at a time, on the beat |
 
 ## Utility
 

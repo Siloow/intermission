@@ -63,6 +63,24 @@
    "colour": false
   },
   {
+   "file": "tremor.mp4",
+   "name": "tremor",
+   "bars": 1,
+   "category": "Wash",
+   "what": "a low, uneasy shimmer on every fixture",
+   "card": "tremor.png",
+   "colour": false
+  },
+  {
+   "file": "dark-glimmer.mp4",
+   "name": "dark-glimmer",
+   "bars": 4,
+   "category": "Wash",
+   "what": "near black with rare twinkles: holding a breath",
+   "card": "dark-glimmer.png",
+   "colour": false
+  },
+  {
    "file": "wave.mp4",
    "name": "wave",
    "bars": 2,
@@ -132,6 +150,24 @@
    "category": "Sweep",
    "what": "around you the other way",
    "card": "rotate-back.png",
+   "colour": false
+  },
+  {
+   "file": "ripple.mp4",
+   "name": "ripple",
+   "bars": 1,
+   "category": "Sweep",
+   "what": "every beat a ring from you outward",
+   "card": "ripple.png",
+   "colour": false
+  },
+  {
+   "file": "slow-rotate.mp4",
+   "name": "slow-rotate",
+   "bars": 8,
+   "category": "Sweep",
+   "what": "a beam going around you, slowly",
+   "card": "slow-rotate.png",
    "colour": false
   },
   {
@@ -234,6 +270,24 @@
    "colour": false
   },
   {
+   "file": "heartbeat.mp4",
+   "name": "heartbeat",
+   "bars": 1,
+   "category": "Rhythm",
+   "what": "lub-dub once a bar, for suspense",
+   "card": "heartbeat.png",
+   "colour": false
+  },
+  {
+   "file": "half-pulse.mp4",
+   "name": "half-pulse",
+   "bars": 1,
+   "category": "Rhythm",
+   "what": "a hit every two beats: half time",
+   "card": "half-pulse.png",
+   "colour": false
+  },
+  {
    "file": "strobe.mp4",
    "name": "strobe",
    "bars": 1,
@@ -270,6 +324,15 @@
    "colour": false
   },
   {
+   "file": "stutter.mp4",
+   "name": "stutter",
+   "bars": 1,
+   "category": "Strobe",
+   "what": "steady, then four flashes on the last beat",
+   "card": "stutter.png",
+   "colour": false
+  },
+  {
    "file": "build.mp4",
    "name": "build",
    "bars": 4,
@@ -303,6 +366,15 @@
    "category": "Build",
    "what": "fixtures joining one by one, outside in",
    "card": "fill-up.png",
+   "colour": false
+  },
+  {
+   "file": "swell-16.mp4",
+   "name": "swell-16",
+   "bars": 16,
+   "category": "Build",
+   "what": "sixteen bars from nothing to everything",
+   "card": "swell-16.png",
    "colour": false
   },
   {
@@ -348,6 +420,15 @@
    "category": "Bars",
    "what": "pixels and pars twinkling at random",
    "card": "sparkle.png",
+   "colour": false
+  },
+  {
+   "file": "bars-chase.mp4",
+   "name": "bars-chase",
+   "bars": 1,
+   "category": "Bars",
+   "what": "one pixel bar at a time, on the beat",
+   "card": "bars-chase.png",
    "colour": false
   },
   {
