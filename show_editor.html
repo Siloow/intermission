@@ -26,7 +26,9 @@
   #status.err b{color:var(--err)}
 
   #scroll{flex:1;overflow:auto;position:relative;background:var(--bg)}
-  #tl{position:relative;min-width:100%;padding-bottom:12px}
+  /* clip at the set's end: labels running past it would otherwise make the view
+     scroll sideways when the whole set fits (clip, not hidden: stickiness stays) */
+  #tl{position:relative;min-width:100%;padding-bottom:12px;overflow-x:clip}
   .head{position:relative;height:26px;border-bottom:1px solid var(--border);cursor:col-resize}
   .songs{background:var(--surface-1)}
   .song{position:absolute;top:0;height:26px;padding:4px 10px;border-left:2px solid var(--border-strong);
@@ -781,7 +783,7 @@ function unitOf(t){
   if (/scale/.test(n)) return {k: 1, s: "%", d: 0};
   if (/position|\bpos\b/.test(n)) return {k: 1, s: " px", d: 0};
   if (/tempo|bpm/.test(n)) return {k: 1, s: " bpm", d: 1};
-  if (lo === 0 && hi === 1) return {k: 100, s: "%", d: 0};
+  if (lo >= 0 && hi <= 1) return {k: 100, s: "%", d: 0};     // a 0..1 parameter, or part of one
   return {k: 1, s: "", d: 2};
 }
 function fmtValue(a, v){                         // a stored value, as the target's units
@@ -2327,11 +2329,14 @@ el("tl").addEventListener("pointerdown", e => {
   }
   if (ptEl){                                        // grab one or more points
     const id = ptEl.dataset.pt;
-    if (add) selPts.has(id) ? selPts.delete(id) : selPts.add(id);
+    // shift/⌘ adds a point to the selection; on one already selected it takes it
+    // out again, but only on a click: a shift-drag of it is the fine drag
+    let untoggle = null;
+    if (add) selPts.has(id) ? (untoggle = id) : selPts.add(id);
     else if (!selPts.has(id)) selPts = new Set([id]);
     if (!add) selSet.clear();
     const row = autoRows.find(r => r.a.id === ptEl.dataset.alane);
-    drag = {kind:"points", pending:true, x0:x, y0:y, span: row ? row.H - 2 * row.pad : 68,
+    drag = {kind:"points", pending:true, x0:x, y0:y, untoggle, span: row ? row.H - 2 * row.pad : 68,
             start: allPoints().filter(q => selPts.has(q.p.id))
                               .map(q => ({p:q.p, a:q.a, bar:ptBar(q.p), sh:shownOf(q.a, q.p.value)}))};
     draw();
@@ -2566,7 +2571,9 @@ const endDrag = () => {
   const wasMarquee = drag && drag.kind === "marquee";
   if (drag && drag.kind === "zoom" && !drag.moved) seekToBar(Math.max(1, drag.bar));   // a click on the ruler
   if (drag && drag.kind === "pencil") commitPencil(drag);
+  const untoggle = drag && drag.kind === "points" && drag.pending && drag.untoggle;
   drag = null; marquee = null;
+  if (untoggle){ selPts.delete(untoggle); draw(); }              // a shift-click, not a drag
   el("readout").hidden = true;
   if (wasMarquee) draw();
 };
@@ -2656,8 +2663,11 @@ function openShape(btn, a){
   el("sh-kind").focus();
 }
 el("sh-cancel").onclick = () => { el("shape").hidden = true; };
+// a popover holds on to its lane, but an undo while it is open swaps the lanes for
+// copies: look the lane up again by its id when the popover is used
+const liveLane = a => a && cues.automation.find(x => x.id === a.id);
 el("sh-apply").onclick = () => {
-  const a = shapeLane; if (!a) return;
+  const a = liveLane(shapeLane); if (!a){ el("shape").hidden = true; return; }
   const kind = el("sh-kind").value, P = Math.max(0.25, +el("sh-every").value || 2);
   const lo = Math.max(0, Math.min(1, (+el("sh-lo").value || 0) / 100));
   const hi = Math.max(0, Math.min(1, (+el("sh-hi").value || 0) / 100));
@@ -2726,7 +2736,8 @@ function openSegMenu(chip){
 el("seg-list").addEventListener("pointerdown", e => {
   const d = e.target.closest(".it"); if (!d || !segFor) return;
   e.preventDefault();
-  const {a, p} = segFor;
+  const a = liveLane(segFor.a), p = a && (a.points || []).find(q => q.id === segFor.p.id);
+  if (!p){ el("segmenu").hidden = true; return; }
   mark();
   if (d.dataset.segclose){
     // a point at the end of this song, holding the value the ramp has reached there
@@ -2787,7 +2798,7 @@ function openGesture(btn, a){
 el("gs-kind").addEventListener("change", gsRefresh);
 el("gs-cancel").onclick = () => { el("gesture").hidden = true; };
 el("gs-apply").onclick = () => {
-  const a = gsLane; if (!a) return;
+  const a = liveLane(gsLane); if (!a){ el("gesture").hidden = true; return; }
   const k = el("gs-kind").value;
   const A = +el("gs-at").value, Lb = Math.max(1, +el("gs-len").value || 8);
   if (!(A >= 1)){ el("gs-note").textContent = "a bar to do it at"; return; }
