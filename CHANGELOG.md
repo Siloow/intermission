@@ -5,6 +5,25 @@ section from the commits since the last release; edit it into sentences when a
 release deserves them. The version shows next to the name in the top bar — click
 it for this list, in the docs — and on the Host.
 
+## Unreleased
+
+- **Automation lanes** fold to a thin strip, show values as sent in the target's
+  units, have a rest value, shape by segment (chips) and take gestures (build,
+  snap, dip, breathe, hold to the end of the song). Ramps into the next song are amber.
+- **Room to see the show** — the music and the notes are pinned at the top, a
+  layer folds away with its automation (click its name), **Fit** (F) shows the
+  whole show, and the Resolume panel is a drawer (R).
+- **The music in the timeline** — `analyse_music.py` writes `analysis.json`; a strip
+  under the ruler shows each bar's energy, the parts and drops; ♪ (M) snaps to them;
+  Show → Music lists suggested locators to add in Live.
+- **Checks** — a tab listing what would go wrong in the room, as you edit; click
+  one to go there.
+- **Smoother zoom** — a trackpad pinch zooms by how far the fingers move, and only
+  the part of the set around the view is built, so a zoom step redraws in about
+  10 ms instead of 50–100.
+- **Light colour cues show their colour** along their bottom edge, over time
+  (`make_colour_loops.py --swatches`).
+
 ## 0.1.1 — 2026-09-29
 
 - **What changed, in the docs** — the changelog is rendered at the end of *How

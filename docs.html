@@ -505,6 +505,9 @@ Drop 1              bar 33
   <li>Rename a section and every cue pointing at it is orphaned — on purpose,
     so renaming is a decision, not an accident.</li>
   <li>Rewrite the music inside a section as much as you like. The plan holds.</li>
+  <li>Not sure where the parts are? <b>Show → Music</b> in the timeline lists the
+    locators the music suggests, song by song (<i>bar 36 · Drop 1</i>). Add the ones
+    you agree with in Live at the same bar; <b>Copy the list</b> puts them on the clipboard.</li>
 </ul>
 
 <h3>Names</h3>
@@ -586,6 +589,58 @@ mask); the timeline decides what plays when.</p>
     as a source; add it in Live and install it in a screen layer. Several TD scenes:
     one Syphon out each, or one out switched by the timeline's TD lane over OSC.</li>
 </ul>
+
+<h2>Room to see the show</h2>
+<ul>
+  <li><b>The music stays on top.</b> Songs, sections, the ruler, what the music does
+    and the Notes lane are pinned: the layers scroll under them.</li>
+  <li><b>Fold a layer away</b> by clicking its name: it becomes a thin strip of its
+    cues, and its automation hides (the strip says how many lanes). Click again to
+    bring it back; <kbd>alt</kbd>-click keeps only that layer open, or brings all back.</li>
+  <li><b>Light colour cues show their colour</b> along their bottom edge, over time:
+    a cycle glides through its colours, a split or a swap shows two bands (bars and
+    pars, or the two sides), and the strip repeats with the loop.</li>
+  <li><b>Fit</b> (or <kbd>F</kbd>) shows the whole show at once: every bar, the layers
+    compact, automation folded, the Resolume panel closed. Press it again and
+    everything is as it was.</li>
+  <li>The <b>Resolume panel</b> is a drawer: closed until you open it (▸ or <kbd>R</kbd>).
+    Drag its top edge to make it taller.</li>
+</ul>
+
+<h2>The music in the timeline</h2>
+<p>Under the ruler, a strip shows what the music does: how loud each bar is, its
+parts in colour (<span style="color:#f59e0b">build</span>, <span style="color:#ef4444">peak</span>,
+<span style="color:#10b981">groove</span>, <span style="color:#3b82f6">break</span>,
+<span style="color:#8b5cf6">fall</span>, grey for intro and outro), drops as red lines and,
+where Live has no locator yet, the name the analysis suggests for one.</p>
+<ul>
+  <li>It comes from <code>analyse_music.py</code>, which listens to the bounce the timeline
+    plays and writes <code>analysis.json</code> into the show folder. <b>Show → Music →
+    Listen again</b> runs it (about a minute; it needs <code>uv</code> and <code>ffmpeg</code>).
+    Run it again when the bounce changes.</li>
+  <li><b>♪</b> next to snap (or <kbd>M</kbd>): cues and points dropped near a part, a drop or
+    a section land exactly on it instead of on the grid. A song that starts on bar 145
+    is off a 4-bar grid that counts from bar 1; with ♪ on, its start is a snap point.</li>
+  <li>Show → Music also says at what tempo each song really plays.</li>
+</ul>
+
+<h2>Checks</h2>
+<p>The <b>Checks</b> tab lists what would go wrong in the room, worked out from the plan
+as you edit; the number on the tab counts the serious ones. Click one to go there:
+the playhead moves, its layer or lane opens and what it's about is selected.</p>
+<table>
+  <tr><th>Check</th><th>What it means</th></tr>
+  <tr><td>Section gone · Not in Resolume</td><td>the cue won't play</td></tr>
+  <tr><td>Light colours that multiply</td><td>a light loop with its own colours under a Light colour clip</td></tr>
+  <tr><td>Ramps into the next song</td><td>an automation ramp running past the end of its song</td></tr>
+  <tr><td>Crossfades cut to 10 s</td><td>Resolume's transitions stop at 10 seconds</td></tr>
+  <tr><td>Loops cut mid-cycle</td><td>a short cue ending partway through its loop's pattern</td></tr>
+  <tr><td>Automation on an empty layer</td><td>a lane moving while its layer plays nothing</td></tr>
+  <tr><td>Ramps under several cues</td><td>three or more clips change during one ramp</td></tr>
+  <tr><td>Songs off the light grid</td><td>the light loops run at the set's tempo, the song at another</td></tr>
+  <tr><td>Values that hold all show</td><td>a lane without a rest value: its first and last values spread to the ends of the show</td></tr>
+  <tr><td>Songs without sections</td><td>only a "Start" to anchor to, until Live has locators</td></tr>
+</table>
 
 <h2>The Resolume panel</h2>
 <p>Under the timeline is your composition as Arena shows it: columns along the
@@ -897,6 +952,7 @@ into that folder; your own render folders stay where they are.</p>
   <tr><td><code>patch/</code></td><td>the paperwork: table, CSV, floor plan</td><td><code>export_patch.py</code></td></tr>
   <tr><td><code>venue.blend</code></td><td>the room</td><td><code>build_venue.py</code> — generated, don't hand-edit</td></tr>
   <tr><td><code>audio/</code></td><td>bounces</td><td>Live's export, or <code>sync_show.py … --backing</code></td></tr>
+  <tr><td><code>analysis.json</code></td><td>what the music does per bar, its parts, suggested locators</td><td><code>analyse_music.py</code> (Show → Music → Listen again)</td></tr>
 </table>
 
 <h2>Keys</h2>
@@ -923,6 +979,10 @@ into that folder; your own render folders stay where they are.</p>
       <div>∿</div><div>draw a sine, saw, square or random shape over a stretch</div>
       <div>Follow Live</div><div>mirror what the player is doing</div>
       <div>▸ on a lane</div><div>fold open: thumbnail, target, ✓/✗ · <kbd>alt</kbd> all lanes</div>
+      <div>a layer's name</div><div>fold it and its automation away · <kbd>alt</kbd> only this one</div>
+      <div><kbd>F</kbd></div><div>Fit: the whole show at once, and back</div>
+      <div><kbd>R</kbd></div><div>open or close the Resolume panel</div>
+      <div><kbd>M</kbd> · ♪</div><div>snap to the music's parts and sections</div>
       <div>drag from panel</div><div>clip → lane, column → Columns, onto a cue swaps it</div>
       <div><kbd>enter</kbd> · ▾</div><div>quick picker: clip, fade, note — on the cue</div>
       <div>▾ on top edge</div><div>drag right to fade the cue in</div>

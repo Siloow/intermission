@@ -199,6 +199,19 @@ It works like Live's arrangement:
 | arrows | nudge by the grid; shift for one bar; up/down changes lane |
 | `⌘`-scroll, or drag the ruler down / up | zoom in / out, keeping the bar under the pointer |
 | the strip above the timeline | the whole set: drag the frame to move, its edges to zoom, click to jump |
+| a layer's name | fold it and its automation away; alt-click keeps only that one |
+| `F` / Fit | the whole show at once, and back |
+| `R` | open or close the Resolume panel (a drawer, closed by default) |
+| `M` / ♪ | snap to the music's parts and the sections |
+
+The songs, sections, ruler, the music strip and the Notes lane stay pinned at
+the top while the layers scroll. The music strip comes from
+`uv run analyse_music.py` (or Show → Music → Listen again): it listens to the
+bounce and writes `analysis.json` into the show folder — each bar's energy, the
+parts of each song (build, peak, break …), drops, and suggested locator names
+to add in Live. The **Checks** tab lists what would go wrong in the room (ramps
+into the next song, crossfades past Resolume's 10 s, coloured loops under a
+colour clip, …); click one to go there.
 
 The **snap** box at the top sets the grid: 1, 2, 4, 8, 16 bars, or off. Dragging
 several cues moves them together, and the sidebar's What, Lane, Length and note
@@ -244,6 +257,10 @@ For colour that covers every fixture, or moves, there are 21 colour clips
 cool…) and changes (colour cycles, swaps every four bars, a warm-to-cool edge
 travelling across the stage, every fixture drifting on its own). They are
 BPM-synced like the presets and sit on the Light colour layer with the looks.
+In the timeline, each Light colour cue shows its colours along its bottom edge,
+over time and repeating with the loop, with two bands where the bars and pars (or
+the two sides) differ. The strips come from the clips' `swatch` in `loops.json`;
+`uv run make_colour_loops.py --swatches` writes them without re-rendering.
 
 The two lanes change on their own schedule (say colour per song, movement per
 section), and colour cues crossfade over a bar by default. Pick looks on the

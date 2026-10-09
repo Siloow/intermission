@@ -52,7 +52,62 @@
   .tick{position:absolute;top:0;height:20px;border-left:1px solid var(--border-strong);
     padding:2px 0 0 4px;font-size:10px;color:var(--text-3);pointer-events:none;font-variant-numeric:tabular-nums}
 
+  /* the music, pinned: songs, sections, the ruler, what the music does and the
+     notes stay at the top while the layers scroll under them */
+  #tlhead{position:sticky;top:0;z-index:4;background:var(--bg);box-shadow:0 1px 0 var(--border-strong),0 6px 10px -6px rgba(0,0,0,.6)}
+  #tlhead .lane[data-lane="note"]{height:32px}
+  #tlhead .lane[data-lane="note"] .cue{top:5px;height:22px;padding:2px 8px}
+  #tlhead .lane[data-lane="note"] .name{transform:translateY(8px)}
   .lane{position:relative;height:var(--lane-h);border-bottom:1px solid var(--border)}
+  /* a layer folded away: a thin strip of its cues; its automation is hidden */
+  .lane.hid{height:15px;background:#0d0e11}
+  .lane.hid .cue{top:3px;height:9px;padding:0;font-size:0;border-radius:2px;box-shadow:none;opacity:.8}
+  .lane.hid .cue > *{display:none}
+  /* a Light colour cue's colours, along its bottom edge */
+  .cue .cswatch{position:absolute;left:0;right:0;bottom:0;height:6px;pointer-events:none;box-shadow:0 -1px 0 rgba(0,0,0,.35)}
+  .lane.open .cue .cswatch{height:10px}
+  .lane.hid .cue > .cswatch{display:block;height:100%;box-shadow:none}
+  .lane.hid .name{transform:translateY(0);font-size:9.5px;padding:0 6px 0 2px;line-height:15px}
+  .lane.hid .name .addauto,.lane.hid .name .fold{display:none}
+  .lane .name .lname,.agroup .name .lname{pointer-events:auto;background:none;border:none;color:inherit;font:inherit;
+    letter-spacing:inherit;text-transform:inherit;padding:0;height:auto;cursor:pointer}
+  .lane .name .lname:hover,.agroup .name .lname:hover{color:var(--text);background:none}
+  .lname small{font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-3);margin-left:5px}
+  .agroup.hid{height:15px}
+  .agroup.hid .name{transform:translateY(0);font-size:9.5px;line-height:15px}
+  .agroup.hid .addauto{display:none}
+  /* Fit: the whole show at once */
+  #tl.fit .lane:not(.hid){height:30px}
+  #tl.fit .lane:not(.hid) .cue{top:6px;height:20px;padding:2px 6px;font-size:11px}
+  #tl.fit .lane:not(.hid) .name{transform:translateY(1px)}
+  #tl.fit .head.wave,#tl.fit .head.preview{display:none}
+  #tl.fit .alane:not(.open) .ahead{height:11px}
+  #tl.fit .alane:not(.open) .ahead .afold{height:11px;line-height:11px;font-size:10px}
+  #tl.fit .alane:not(.open) .ahead .aname,#tl.fit .alane:not(.open) .ahead .val{font-size:9.5px;line-height:11px}
+  .head.energy{height:30px;background:#0b0c0f;border-top:1px solid var(--border)}
+  .head.energy svg{position:absolute;left:0;top:0;pointer-events:none}
+  .head.energy .nomusic{position:sticky;left:8px;display:inline-block;padding:7px 0 0;font-size:var(--fs-xs);color:var(--text-3)}
+  #music-marks{max-height:320px;overflow-y:auto;margin:6px 0}
+  #music-marks details{border-bottom:1px solid var(--border)}
+  #music-marks summary{cursor:pointer;padding:5px 2px;font-size:var(--fs-sm);font-weight:600}
+  #music-marks summary small{color:var(--text-3);font-weight:500;margin-left:6px}
+  #music-marks .mk{display:flex;gap:8px;align-items:baseline;padding:3px 6px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-sm)}
+  #music-marks .mk:hover{background:var(--surface-3)}
+  #music-marks .mk b{width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2);font-weight:500}
+  #music-marks .mk i{font-style:normal;color:var(--text-3);font-size:var(--fs-xs);margin-left:auto}
+  #music-marks .mk.have{opacity:.45}
+  #music-marks .mk .sw{width:8px;height:8px;border-radius:2px;flex:none;align-self:center}
+  #checks .grp{margin:10px 0 2px;font-size:var(--fs-sm);font-weight:650;display:flex;gap:6px;align-items:center}
+  #checks .grp small{color:var(--text-3);font-weight:500}
+  #checks .grp .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  #checks .why{color:var(--text-3);font-size:var(--fs-xs);margin:0 0 4px 13px;line-height:1.35}
+  #checks .ck{padding:3px 6px 3px 13px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-sm);line-height:1.35}
+  #checks .ck:hover{background:var(--surface-3)}
+  #checks .ck b{font-weight:500;color:var(--text-3);font-variant-numeric:tabular-nums;margin-right:6px}
+  #checks .more{padding:2px 13px;color:var(--text-3);font-size:var(--fs-xs);cursor:pointer}
+  #checks .clean{color:var(--ok);font-size:var(--fs-sm);padding:8px 0}
+  .inspector-tabs .count.warn{background:var(--warn);color:#111}
+  #fit.on,#snapmusic.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .lane:nth-of-type(even){background:rgba(255,255,255,.012)}
   .lane .name{position:sticky;left:6px;width:max-content;transform:translateY(4px);z-index:3;padding:1px 8px 1px 4px;display:flex;align-items:center;
     font-size:var(--fs-xs);font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);
@@ -162,7 +217,11 @@
   .cue .pickbtn:hover{background:rgba(0,0,0,.4)}
 
   /* the Resolume panel: the composition as Arena shows it, to drag from */
-  #rz{flex:none;border-top:1px solid var(--border);background:var(--surface-1);display:flex;flex-direction:column;max-height:42%}
+  #rz{flex:none;border-top:1px solid var(--border);background:var(--surface-1);display:flex;flex-direction:column;
+    max-height:70%;position:relative}
+  #rz:not(.folded) #rz-grid{height:var(--rz-h,260px)}
+  #rz-grip{position:absolute;left:0;right:0;top:-4px;height:8px;cursor:ns-resize;z-index:2}
+  #rz.folded #rz-grip{display:none}
   #rz.folded #rz-grid{display:none}
   #rz-head{display:flex;gap:8px;align-items:center;padding:6px 12px;white-space:nowrap;overflow:hidden;min-height:38px}
   #rz-head b{font-size:var(--fs-sm)}
@@ -280,6 +339,8 @@
           <option value="16">16 bars</option>
           <option value="0">off</option>
         </select>
+        <button id="snapmusic" class="icon" title="snap to where the music changes: the parts the analysis found (M)">♪</button>
+        <button id="fit" title="the whole show at once: every bar, every layer, automation folded (F)">Fit</button>
         <span class="spacer"></span>
         <span class="readout" id="summary">loading</span>
         <span class="float" id="status">cues.json <b id="save">…</b></span>
@@ -287,8 +348,9 @@
       <div id="overview" title="the whole set · drag the frame to move, its edges to zoom · ⌘-drag up/down to zoom · click to jump there"><canvas></canvas></div>
       <div id="scroll"><div id="tl"></div></div>
       <section id="rz">
+        <div id="rz-grip" title="drag to make the panel taller or shorter"></div>
         <div id="rz-head">
-          <button id="rz-fold" class="icon" title="show or hide the Resolume panel">▾</button>
+          <button id="rz-fold" class="icon" title="open or close the Resolume panel (R)">▾</button>
           <b>Resolume</b> <span class="readout" id="rz-name">…</span>
           <span class="spacer" style="flex:1"></span>
           <span class="readout">drag a clip onto a lane · a column onto Columns · onto a cue to swap it · click a clip to find its cues</span>
@@ -307,6 +369,7 @@
       <div class="inspector-tabs" id="itabs">
         <button data-tab="cue">Cue<span class="count" id="sel-count" hidden></span></button>
         <button data-tab="show">Show</button>
+        <button data-tab="checks">Checks<span class="count warn" id="check-count" hidden></span></button>
         <button data-tab="view">View</button>
       </div>
       <div class="inspector-body">
@@ -375,12 +438,26 @@
             <table class="fades" id="fade-defaults"></table>
             <div class="row"><label>Easing</label><select id="fade-ease"></select></div>
           </div>
+          <div class="section" id="music-sec">
+            <div class="section-title">Music <span class="spacer"></span>
+              <button id="music-run" title="listen to the bounce again: about a minute">Listen again</button></div>
+            <p class="hint" id="music-note">—</p>
+            <div id="music-marks"></div>
+            <div class="btns"><button id="music-copy" title="the proposed locators, song by song, to add in Live">Copy the list</button></div>
+          </div>
           <div class="section">
             <div class="section-title">Setlist</div>
             <table id="setlist"></table>
           </div>
           <div class="section" id="orphans-sec">
             <p class="hint" id="orphans"></p>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="checks">
+          <div class="section">
+            <p class="hint dim">What would go wrong in the room, found as you edit. Click one to go there.</p>
+            <div id="checks"></div>
           </div>
         </div>
 
@@ -409,7 +486,9 @@
             <p class="hint">double-click a lane: add a cue, and pick its clip right there ·
               <span class="kbd">enter</span> or ▾ on a cue: clip, fade, note ·
               double-click a cue: remove it · drag the ▾ on its top edge: fade in ·
-              ▸ on a lane: show each cue's clip (<span class="kbd">alt</span>: all lanes)</p>
+              ▸ on a lane: show each cue's clip (<span class="kbd">alt</span>: all lanes) ·
+              a layer's name: fold it away · <span class="kbd">F</span> fit the whole show ·
+              <span class="kbd">R</span> Resolume panel · <span class="kbd">M</span> snap to the music</p>
           </div>
           <div class="section">
             <div class="section-title">Editing</div>
@@ -510,8 +589,8 @@ async function postJson(name, body){
   fileMtime[name] = r.headers.get("X-File-Mtime");
   return out;
 }
-const LANES = [["scenes","Columns","--scenes"],["screen","Base","--screen"],["overlay","Overlay","--overlay"],
-               ["lights","Lights","--lights"],["colour","Light colour","--colour"],["td","TD","--td"],["note","Notes","--note"]];
+const LANES = [["note","Notes","--note"],["scenes","Columns","--scenes"],["screen","Base","--screen"],["overlay","Overlay","--overlay"],
+               ["lights","Lights","--lights"],["colour","Light colour","--colour"],["td","TD","--td"]];
 let show = null, cues = {cues: []}, looks = {looks: []}, rigNames = [];
 let selSet = new Set(), primary = null, pxPerBar = 10;
 let undo = [], redo = [], clipboard = [];
@@ -535,8 +614,27 @@ function cueBar(c){
 const barToX = bar => (bar - 1) * pxPerBar;
 const xToBar = x => x / pxPerBar + 1;
 function snapBar(bar){
+  const m = musicNear(bar);
+  if (m !== null) return m;
   const g = +el("snap").value;
   return g ? Math.round((bar - 1) / g) * g + 1 : Math.round(bar);
+}
+// ♪ on: within a few pixels of where the music changes (a part the analysis
+// found, or a section from Live), land exactly there instead of on the grid
+let analysis = null, snapMusic = false;
+try { snapMusic = localStorage.getItem("snap-music") === "1"; } catch(e){}
+function musicMarks(){
+  const out = [];
+  if (show) show.songs.forEach(g => g.sections.forEach(s => out.push(s.bar)));
+  if (analysis) analysis.marks.forEach(m => out.push(m.bar));
+  return out;
+}
+function musicNear(bar){
+  if (!snapMusic || !show) return null;
+  const tol = Math.max(0.25, 10 / pxPerBar);
+  let best = null;
+  for (const b of musicMarks()){ const d = Math.abs(b - bar); if (d <= tol && (best === null || d < Math.abs(best - bar))) best = b; }
+  return best;
 }
 function placeOf(bar){
   let best = null;
@@ -714,7 +812,7 @@ function segmentAt(a, bar){
     if (bar >= ptBar(pts[i]) && bar < ptBar(pts[i+1])) return {p: pts[i], next: pts[i+1]};
   return null;
 }
-const snapPtBar = bar => (+el("snap").value ? Math.round(bar) : Math.round(bar * 4) / 4);
+const snapPtBar = bar => musicNear(bar) ?? (+el("snap").value ? Math.round(bar) : Math.round(bar * 4) / 4);
 
 // -------------------------------------------------- what a cue really is ---
 // The same rule as cue_player.resolve(): clips and scenes are found by NAME in
@@ -751,14 +849,30 @@ function fadeText(c){
   if (f.out) bits.push(`◣ ${f.out}`);
   return bits.length ? " · " + bits.join(" ") : " · cut";
 }
+// While a draw (or the checks) runs, each lane's cues sorted by bar, built once:
+// neighbours() is asked for every cue, and scanning all cues for each made a
+// redraw (a zoom step) take tens of milliseconds.
+let laneIdx = null;
+function withLaneIdx(f){
+  if (laneIdx) return f();
+  laneIdx = {};
+  cues.cues.forEach(x => { const b = cueBar(x); if (b !== null) (laneIdx[x.lane] ||= []).push({c: x, b}); });
+  Object.values(laneIdx).forEach(l => l.sort((p, q) => p.b - q.b));        // stable: ties keep plan order
+  try { return f(); } finally { laneIdx = null; }
+}
 function neighbours(c){
   const bar = cueBar(c);
   if (bar === null) return {};
-  const same = cues.cues.filter(x => x.lane === c.lane && x !== c && cueBar(x) !== null);
-  const after = same.filter(x => cueBar(x) >= bar).sort((a, b) => cueBar(a) - cueBar(b))[0];
-  const next = after && (endMode(c) === "hold" || cueBar(after) <= bar + (c.length_bars || 8) + 1e-6) ? after : null;
-  const before = same.filter(x => cueBar(x) <= bar).sort((a, b) => cueBar(b) - cueBar(a))[0];
-  const prev = before && (endMode(before) === "hold" || bar <= cueBar(before) + (before.length_bars || 8) + 1e-6) ? before : null;
+  const same = laneIdx ? (laneIdx[c.lane] || []).filter(o => o.c !== c)
+                       : cues.cues.filter(x => x.lane === c.lane && x !== c && cueBar(x) !== null)
+                                  .map(x => ({c: x, b: cueBar(x)})).sort((p, q) => p.b - q.b);
+  let after = null, before = null;
+  for (const o of same){
+    if (!after && o.b >= bar) after = o;
+    if (o.b <= bar && (!before || o.b > before.b)) before = o;
+  }
+  const next = after && (endMode(c) === "hold" || after.b <= bar + (c.length_bars || 8) + 1e-6) ? after.c : null;
+  const prev = before && (endMode(before.c) === "hold" || bar <= before.b + (before.c.length_bars || 8) + 1e-6) ? before.c : null;
   return {prev, next};
 }
 function fadeInfo(c){
@@ -908,6 +1022,7 @@ function previewRow(){
   row.innerHTML = `<span class="name">Preview</span>` + (previewSegs.length ? "" :
     `<span class="empty">nothing on the video lanes yet: clips on Base / Overlay, TD scenes on TD</span>`);
   previewSegs.forEach(s => {
+    if (!inDrawn(s.start, s.end)) return;
     const top = s.stack[0], v = visualOf(top);
     const d = document.createElement("div");
     d.className = "pv" + (s.stack.some(c => selSet.has(c.id)) ? " sel" : "");
@@ -1035,6 +1150,8 @@ async function load(){
   catch(e){ mapping = {targets: []}; }
   looks = await loadJson("looks.json", {looks: []});
   if (!Array.isArray(looks.looks)) looks.looks = [];
+  await loadAnalysis();
+  await loadLoops();
   try {
     const rig = await (await fetch("rig.json", {cache:"no-store"})).json();
     rigNames = (rig.fixtures || []).map(f => f.name);
@@ -1085,13 +1202,33 @@ function step(from, to){
 
 // ------------------------------------------------------------------- draw ---
 let laneRows = [];
+// Only the part of the set around the view is built: the view and a view's width
+// either side. The whole set is thousands of elements, and rebuilding them all
+// made every zoom step slow; scrolling near the edge of what's built builds more.
+let drawn = {b0: -Infinity, b1: Infinity}, viewLeftNext = null;
+function visRange(){
+  const view = el("scroll"), w = view.clientWidth || 1200;
+  const left = viewLeftNext ?? view.scrollLeft;
+  return {b0: xToBar(left - w), b1: xToBar(left + 2 * w)};
+}
+const inDrawn = (a, b) => b >= drawn.b0 && a <= drawn.b1;
+let rangeReq = false;
+el("scroll").addEventListener("scroll", () => {
+  if (!show || zoomReq || rangeReq) return;
+  const view = el("scroll"), w = view.clientWidth;
+  const l = xToBar(view.scrollLeft), r = xToBar(view.scrollLeft + w), slack = w / 2 / pxPerBar;
+  if ((l < drawn.b0 + slack && drawn.b0 > 1) || (r > drawn.b1 - slack && drawn.b1 < show.total_bars + 4)){
+    rangeReq = true;
+    requestAnimationFrame(() => { rangeReq = false; draw(false); });
+  }
+});
 // A redraw empties the timeline first: for that moment it is only as tall as
 // the view, and the browser pulls the vertical scroll back to the top. Hold
 // its height and put the scroll back, so a click low on the lanes stays there.
 function draw(sidebar){
   const view = el("scroll"), tl = el("tl"), top = view.scrollTop;
   tl.style.minHeight = tl.offsetHeight + "px";
-  try { drawAll(sidebar); }
+  try { withLaneIdx(() => drawAll(sidebar)); }
   finally { tl.style.minHeight = ""; view.scrollTop = top; }
 }
 function drawAll(sidebar){
@@ -1099,12 +1236,14 @@ function drawAll(sidebar){
   const keepPlayhead = el("playhead");
   tl.innerHTML = "";
   tl.style.width = barToX(show.total_bars + 4) + "px";
+  drawn = visRange();
+  const fromBar = (stepBars) => Math.max(1, Math.floor((drawn.b0 - 1) / stepBars) * stepBars + 1);
   el("zoom").value = sliderPos(pxPerBar);
 
   // the coarser the zoom, the fewer lines: the first step that is at least this wide
   const step = (minPx, steps) => steps.find(s => s * pxPerBar >= minPx) || steps[steps.length - 1];
   const gridStep = step(10, [1, 4, 16, 64, 256]);
-  for (let bar = 1; bar <= show.total_bars + 1; bar += gridStep){
+  for (let bar = fromBar(gridStep); bar <= Math.min(show.total_bars + 1, drawn.b1); bar += gridStep){
     const d = document.createElement("div");
     d.className = "grid" + ((bar - 1) % 16 === 0 ? " strong" : "");
     d.style.left = barToX(bar) + "px";
@@ -1137,7 +1276,7 @@ function drawAll(sidebar){
     });
   });
   const everyBars = step(40, [4, 8, 16, 32, 64, 128, 256, 512]);
-  for (let bar = 1; bar <= show.total_bars; bar += everyBars){
+  for (let bar = fromBar(everyBars); bar <= Math.min(show.total_bars, drawn.b1); bar += everyBars){
     const t = document.createElement("div");
     t.className = "tick"; t.style.left = barToX(bar) + "px"; t.textContent = bar;
     ruler.appendChild(t);
@@ -1145,7 +1284,11 @@ function drawAll(sidebar){
   const wave = document.createElement("div"); wave.className = "head wave";
   wave.title = "the bounce playing along · click to jump there";
   wave.appendChild(waveCanvas);
-  tl.append(songs, secs, wave, ruler, previewRow());
+  // pinned at the top: the music (songs, sections, ruler, what it does) and the notes
+  const head = document.createElement("div"); head.id = "tlhead";
+  head.append(songs, secs, ruler, energyRow());
+  tl.append(head, wave, previewRow());
+  tl.classList.toggle("fit", !!fitWas);
   monKey = null;
   drawWave(); drawOverview(lastBar ?? undefined);
 
@@ -1153,22 +1296,32 @@ function drawAll(sidebar){
   autoRows = [];
   const W = barToX(show.total_bars + 4);
   const autos = cues.automation || [];
-  const mainRow = document.createElement("div"); mainRow.className = "agroup";
-  mainRow.innerHTML = `<span class="name">Main<button class="addauto" data-addauto="main" ` +
+  // a layer's name folds it (and its automation) away to a thin strip, and back
+  const hideBtn = (id, label, n) => `<button class="lname" data-hide="${id}" title="${hiddenLanes.has(id)
+      ? "show this layer again" : "fold this layer and its automation away"}">${label}` +
+    (hiddenLanes.has(id) && n ? `<small>${n} automation lane${n === 1 ? "" : "s"}</small>` : "") + `</button>`;
+  const nAuto = g => autos.filter(a => autoGroup(a) === g).length;
+  const mainRow = document.createElement("div");
+  mainRow.className = "agroup" + (hiddenLanes.has("main") ? " hid" : "");
+  mainRow.innerHTML = `<span class="name">${hideBtn("main", "Main", nAuto("main"))}<button class="addauto" data-addauto="main" ` +
     `title="automate the whole composition: master, opacity, its effects">＋ automation</button></span>`;
   tl.appendChild(mainRow);
-  autos.filter(a => autoGroup(a) === "main").forEach(a => tl.appendChild(autoLane(a, W)));
+  if (!hiddenLanes.has("main")) autos.filter(a => autoGroup(a) === "main").forEach(a => tl.appendChild(autoLane(a, W)));
   LANES.forEach(([id, label, varName]) => {
-    const open = openLanes.has(id) && id !== "note";
+    const hid = hiddenLanes.has(id) && id !== "note";
+    const open = openLanes.has(id) && id !== "note" && !hid;
     const lane = document.createElement("div");
-    lane.className = "lane" + (open ? " open" : ""); lane.dataset.lane = id;
+    lane.className = "lane" + (open ? " open" : "") + (hid ? " hid" : ""); lane.dataset.lane = id;
     const n = document.createElement("span"); n.className = "name";
     n.innerHTML = (id === "note" ? "" :
-      `<button class="fold" data-fold="${id}" title="${open ? "fold" : "show each cue's clip"}">${open ? "▾" : "▸"}</button>`) + label +
+      `<button class="fold" data-fold="${id}" title="${open ? "fold" : "show each cue's clip"}">${open ? "▾" : "▸"}</button>` +
+      hideBtn(id, label, nAuto(id))) +
       (AUTO_LANES.includes(id) ? `<button class="addauto" data-addauto="${id}" title="automate this layer: its opacity, master, effects">＋</button>` : "");
     lane.appendChild(n);
     cues.cues.filter(c => c.lane === id).forEach(c => {
       const bar = cueBar(c);
+      const at = bar === null ? show.total_bars + 1 : bar;
+      if (!inDrawn(at, at + (c.length_bars || 8))) return;
       const res = resolveCue(c);
       const d = document.createElement("div");
       d.className = "cue" + (selSet.has(c.id) ? " sel" : "") + (bar === null ? " orphan" : "") +
@@ -1227,14 +1380,18 @@ function drawAll(sidebar){
         pb.textContent = "▾"; pb.title = "pick clip, fade and note (enter)";
         d.appendChild(pb);
       }
+      if (c.lane === "colour"){
+        const st = swatchStyle(c);
+        if (st){ const sw = document.createElement("div"); sw.className = "cswatch"; sw.style.cssText = st; d.appendChild(sw); }
+      }
       const l = document.createElement("div"); l.className = "grip l"; l.dataset.grip = "l";
       const r = document.createElement("div"); r.className = "grip r"; r.dataset.grip = "r";
       d.append(l, r);
       lane.appendChild(d);
     });
-    tl.appendChild(lane);
+    (id === "note" ? head : tl).appendChild(lane);
     laneRows.push({id, el: lane});
-    autos.filter(a => autoGroup(a) === id).forEach(a => tl.appendChild(autoLane(a, W)));
+    if (!hid) autos.filter(a => autoGroup(a) === id).forEach(a => tl.appendChild(autoLane(a, W)));
   });
 
   if (keepPlayhead) tl.appendChild(keepPlayhead);
@@ -1252,7 +1409,7 @@ function drawAll(sidebar){
 // middle showing its shape: click it to change that segment.
 let openAuto = new Set();
 try { openAuto = new Set(JSON.parse(localStorage.getItem("tl-auto-open") || "[]")); } catch(e){}
-const AUTO = {open: {hdr: 26, h: 74, pad: 9}, folded: {hdr: 15, h: 19, pad: 3}};
+const AUTO = {open: {hdr: 26, h: 74, pad: 9}, folded: {hdr: 15, h: 19, pad: 3}, fit: {hdr: 11, h: 13, pad: 2}};
 const SHAPE_NAMES = {linear: "straight", in: "ease in", out: "ease out", s: "S-curve", hold: "step"};
 function shapeKey(p){
   const cv = +p.curve || 0;
@@ -1266,7 +1423,7 @@ function crossesSong(p, next){                     // a ramp from one song into 
 }
 function autoLane(a, W){
     const lane = document.createElement("div");
-    const isOpen = openAuto.has(a.id), L = isOpen ? AUTO.open : AUTO.folded;
+    const isOpen = openAuto.has(a.id), L = isOpen ? AUTO.open : fitWas ? AUTO.fit : AUTO.folded;
     const t = targetOf(a);
     lane.className = "alane" + (isOpen ? " open" : "");
     lane.dataset.alane = a.id;
@@ -1383,8 +1540,397 @@ function autoLane(a, W){
     return lane;
 }
 // From the timeline's y to a lane's shown value (0..1 of what is sent), and back.
+// where a row is drawn, in the timeline's own coordinates (the pinned head's rows
+// move with the scroll, so offsetTop is not enough)
+function rowTop(node){ return node.getBoundingClientRect().top - el("tl").getBoundingClientRect().top; }
 const rowS = (row, yy) => Math.max(0, Math.min(1, 1 - (yy - row.el.offsetTop - row.top - row.pad) / (row.H - 2 * row.pad)));
 const rowY = (row, sh) => row.el.offsetTop + row.top + row.pad + (1 - sh) * (row.H - 2 * row.pad);
+
+// ------------------------------------------------------------- the music --
+// What the music does, from analyse_music.py (analysis.json in the show folder):
+// a strip under the ruler with each bar's energy, the parts (build, peak, break…)
+// in colour, drops in red and, where Live has no locator yet, the name the
+// analysis proposes for one.
+const PART_COL = {intro: "#6b7280", outro: "#6b7280", build: "#f59e0b", peak: "#ef4444", groove: "#10b981",
+                  break: "#3b82f6", fall: "#8b5cf6", silence: "#000000", drop: "#ef4444"};
+async function loadAnalysis(){
+  try {
+    const r = await fetch("analysis.json", {cache: "no-store"});
+    analysis = r.ok ? await r.json() : null;
+    if (analysis && (!Array.isArray(analysis.energy) || !Array.isArray(analysis.marks))) analysis = null;
+  } catch(e){ analysis = null; }
+}
+const sectionBars = () => new Set(show.songs.flatMap(g => g.sections.map(s => Math.round(s.bar))));
+function energyRow(){
+  const row = document.createElement("div"); row.className = "head energy";
+  row.title = "what the music does (the analysis): how loud each bar is, its parts in colour, drops in red, " +
+              "and names for locators Live doesn't have yet · click to jump there";
+  if (!analysis){
+    row.innerHTML = `<span class="nomusic">no analysis of the music yet: Show tab → Music → Listen again</span>`;
+    return row;
+  }
+  const W = barToX(show.total_bars + 4), H = 30, ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  const mk = (tag, attrs, text) => { const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.appendChild(e); return e; };
+  analysis.songs.forEach(sg => (sg.parts || []).forEach(p => {
+    if (!inDrawn(p.start_bar, p.end_bar)) return;
+    mk("rect", {x: barToX(p.start_bar), y: 0, width: Math.max(0, (p.end_bar - p.start_bar) * pxPerBar), height: H,
+                fill: PART_COL[p.label] || "#444", opacity: p.label === "silence" ? .5 : .2});
+  }));
+  // the energy, one value per bar; zoomed far out, the loudest bar of each pixel
+  const E = analysis.energy, step = Math.max(1, Math.floor(1 / pxPerBar));
+  const i0 = Math.max(0, Math.floor((Math.max(1, drawn.b0) - 1) / step) * step);
+  const iN = Math.min(E.length, Math.ceil(Math.min(E.length + 1, drawn.b1)));
+  let d = `M${barToX(i0 + 1)},${H}`;
+  for (let i = i0; i < iN; i += step){
+    let v = 0; for (let k = i; k < Math.min(E.length, i + step); k++) v = Math.max(v, E[k] || 0);
+    const x = barToX(i + 1 + step / 2), y = H - 2 - v * (H - 6);
+    d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+  }
+  d += ` L${barToX(iN + 1)},${H} Z`;
+  mk("path", {d, fill: "rgba(229,231,235,.28)", stroke: "rgba(229,231,235,.65)", "stroke-width": 1});
+  // drops, and the names of locators to add (where there is room, and Live hasn't one there)
+  const have = sectionBars();
+  let lastX = -1e9;
+  analysis.marks.forEach(m => {
+    if (!inDrawn(m.bar, m.bar)) return;
+    const x = barToX(m.bar);
+    if (m.kind === "drop") mk("line", {x1: x, x2: x, y1: 0, y2: H, stroke: "#ef4444", "stroke-width": 2});
+    if (!m.name || have.has(m.bar) || x - lastX < 56) return;
+    lastX = x;
+    mk("text", {x: x + 3, y: 10, fill: m.kind === "drop" ? "#fca5a5" : "rgba(229,231,235,.75)",
+                "font-size": 9.5, "font-weight": 600}, m.name);
+  });
+  row.appendChild(svg);
+  return row;
+}
+function drawMusic(){
+  const note = el("music-note"), list = el("music-marks");
+  if (!analysis){
+    note.textContent = "The music hasn't been analysed yet. Listen again reads the bounce (about a minute) " +
+                       "and draws what it does under the ruler.";
+    list.innerHTML = ""; el("music-copy").hidden = true;
+    return;
+  }
+  el("music-copy").hidden = false;
+  const have = sectionBars();
+  const named = analysis.marks.filter(m => m.name);
+  const todo = named.filter(m => !have.has(m.bar)).length;
+  note.innerHTML = `Analysed ${esc((analysis.made || "").replace("T", " "))}. ` +
+    `These are the locators the music suggests; <b>${todo}</b> aren't in Live yet. Add them there ` +
+    `(at the same bar) and the cues can anchor to them. Click one to go there.`;
+  list.innerHTML = analysis.songs.map(sg => {
+    const ms = named.filter(m => m.song === sg.name);
+    const bpm = sg.measured_bpm ? ` · plays at ${sg.measured_bpm} bpm` : "";
+    return `<details${ms.some(m => !have.has(m.bar)) ? "" : ""}><summary>${esc(sg.name)}<small>${ms.length} part${ms.length === 1 ? "" : "s"}${bpm}</small></summary>` +
+      ms.map(m => `<div class="mk${have.has(m.bar) ? " have" : ""}" data-bar="${m.bar}">` +
+        `<span class="sw" style="background:${PART_COL[m.kind] || "#888"}"></span><b>${m.bar}</b>${esc(m.name)}` +
+        `<i>${have.has(m.bar) ? "in Live" : m.kind}</i></div>`).join("") + `</details>`;
+  }).join("");
+}
+el("music-marks").addEventListener("click", e => {
+  const m = e.target.closest("[data-bar]");
+  if (m) goToBar(+m.dataset.bar);
+});
+el("music-copy").onclick = async () => {
+  if (!analysis) return;
+  const have = sectionBars();
+  const text = analysis.songs.map(sg => {
+    const ms = analysis.marks.filter(m => m.name && m.song === sg.name && !have.has(m.bar));
+    return ms.length ? `${sg.name}\n` + ms.map(m => `  bar ${m.bar}\t${m.name}`).join("\n") : "";
+  }).filter(Boolean).join("\n\n");
+  try { await navigator.clipboard.writeText(text); el("music-copy").textContent = "Copied"; }
+  catch(e){ prompt("The list:", text); }
+  setTimeout(() => el("music-copy").textContent = "Copy the list", 1500);
+};
+let musicPoll = null;
+async function musicStatus(){
+  try {
+    const st = await (await fetch("/music/status", {cache: "no-store"})).json();
+    el("music-run").disabled = st.running;
+    el("music-run").textContent = st.running ? "Listening…" : "Listen again";
+    if (st.running){ el("music-note").textContent = (st.log || "").split("\n").pop() || "listening…"; return true; }
+    if (st.failed){ el("music-note").textContent = "The analysis stopped: " + ((st.log || "").split("\n").pop() || "see .live/analysis.log"); }
+    return false;
+  } catch(e){ return false; }
+}
+el("music-run").onclick = async () => {
+  const r = await fetch("/music/analyse", {method: "POST"});
+  if (!r.ok){ el("music-note").textContent = (await r.json().catch(() => ({}))).error || "couldn't start it"; return; }
+  clearInterval(musicPoll);
+  musicPoll = setInterval(async () => {
+    if (await musicStatus()) return;
+    clearInterval(musicPoll);
+    await loadAnalysis(); draw();
+  }, 1500);
+  musicStatus();
+};
+// go to a bar: the playhead there, and the view around it
+function goToBar(bar){
+  seekToBar(bar);
+  const view = el("scroll"), x = barToX(bar);
+  if (x < view.scrollLeft + 40 || x > view.scrollLeft + view.clientWidth - 80) view.scrollLeft = x - view.clientWidth / 3;
+}
+el("snapmusic").onclick = () => {
+  snapMusic = !snapMusic;
+  el("snapmusic").classList.toggle("on", snapMusic);
+  try { localStorage.setItem("snap-music", snapMusic ? "1" : ""); } catch(e){}
+};
+el("snapmusic").classList.toggle("on", snapMusic);
+
+// ---------------------------------------------------------------- checks --
+// What would go wrong in the room, worked out from the plan as it is now. Each
+// finding has a bar to go to and the cues or points to select.
+let loopInfo = {};                                   // "lights:heartbeat" -> {bars, colour}
+async function loadLoops(){
+  loopInfo = {};
+  for (const [dir, lane] of [["light-loops", "lights"], ["colour-loops", "colour"]]){
+    try {
+      const d = await (await fetch(`/content/${dir}/loops.json`, {cache: "no-store"})).json();
+      (d.loops || []).forEach(l => loopInfo[`${lane}:${l.name}`] = {bars: +l.bars || 0, colour: !!l.colour, swatch: l.swatch});
+    } catch(e){}
+  }
+}
+const loopOf = c => loopInfo[`${c.lane}:${c.value}`];
+// A Light colour cue's colours, along its bottom edge: what it tints the rig, over
+// its loop (the clip's swatch, from make_colour_loops.py), repeating from the cue's
+// start. Two bands when two groups of fixtures differ (bars and pars, two sides).
+// A look there shows its own colours.
+function lookRows(look){
+  const n = {};
+  Object.values(look.fixtures || {}).forEach(f => {
+    const w = +f.w || 0, ch = v => Math.min(255, Math.round((+v || 0) + w * 0.8));
+    const h = "#" + [f.r, f.g, f.b].map(v => ch(v).toString(16).padStart(2, "0")).join("");
+    n[h] = (n[h] || 0) + 1;
+  });
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => [e[0]]);
+  return top.length ? top : [["#000000"]];
+}
+function swatchStyle(c){
+  let rows = null, bars = 1;
+  const L = loopOf(c);
+  if (L && L.swatch && L.swatch.rows){ rows = L.swatch.rows; bars = L.bars || 1; }
+  else {
+    const look = looks.looks.find(l => l.name === c.value);
+    if (look) rows = lookRows(look);
+  }
+  if (!rows || !rows.length) return null;
+  const grad = row => row.every(h => h === row[0]) ? `linear-gradient(${row[0]},${row[0]})`
+    : `linear-gradient(90deg,${row.map((h, k) => `${h} ${((k + 0.5) / row.length * 100).toFixed(2)}%`).join(",")})`;
+  const n = rows.length, w = Math.max(1, bars * pxPerBar);
+  return `background-image:${rows.map(grad).join(",")};` +
+         `background-size:${rows.map(() => `${w}px ${100 / n}%`).join(",")};` +
+         `background-position:${rows.map((_, i) => `0 ${n === 1 ? 0 : i / (n - 1) * 100}%`).join(",")};` +
+         `background-repeat:repeat-x`;
+}
+const MAX_FADE_S = 10;                               // Resolume's longest transition (cue_player MAX_FADE)
+const CHECK_KINDS = {
+  gone:     ["err",  "Section gone", "These cues hang off a section Live no longer has, so they don't play."],
+  missing:  ["err",  "Not in Resolume", "The player can't find what they fire."],
+  clash:    ["warn", "Light colours that multiply", "A light loop with colours of its own under a Light colour clip: the colours multiply, mostly to dark."],
+  ramp:     ["warn", "Ramps into the next song", "A ramp that runs on past the end of its song. Usually a point is missing where the song ends."],
+  fade:     ["warn", "Crossfades cut to 10 s", "Resolume's transitions stop at 10 seconds: a longer crossfade is cut short."],
+  cycle:    ["info", "Loops cut mid-cycle", "A short cue that ends partway through its loop's pattern, so a build or phrase is cut off."],
+  empty:    ["info", "Automation on an empty layer", "The lane moves while its layer has nothing playing: nothing shows it."],
+  under:    ["info", "Ramps under several cues", "Three or more clips change while the ramp is still going."],
+  tempo:    ["info", "Songs off the light grid", "Light loops run on the set's tempo; these songs play at another, so the loops won't sit on the beat."],
+  rest:     ["info", "Values that hold all show", "With no rest value, a lane's first and last values hold from the start and to the end of the show."],
+  sections: ["info", "Songs without sections", "Cues can only hang off the song's start until Live has locators for its parts."],
+};
+const SEV_COL = {err: "var(--err)", warn: "var(--warn)", info: "var(--text-3)"};
+function runChecks(){
+  const out = [];
+  const add = (kind, bar, text, sel) => out.push({kind, bar, text, sel: sel || {}});
+  const cs = cues.cues.filter(c => c.lane !== "note");
+  const spanOf = c => { const b = cueBar(c); return b === null ? null : [b, b + (c.length_bars || 8)]; };
+  const name = c => c.value || laneLabel(c.lane);
+  const spb = secPerBar();
+  cs.forEach(c => {
+    const b = cueBar(c);
+    if (b === null){ add("gone", null, `${laneLabel(c.lane)} · ${name(c)}: ${c.song} / ${c.section} is gone`, {cues: [c.id]}); return; }
+    const r = resolveCue(c);
+    if (r.ok === false && !r.look) add("missing", b, `${laneLabel(c.lane)} · ${name(c)}: ${r.text}`, {cues: [c.id]});
+    const fi = fadeInfo(c);
+    if (fi && fi.cross && c.lane !== "td" && fi.fin * spb > MAX_FADE_S + 0.05)
+      add("fade", b, `${name(c)}: a ${fi.fin}-bar crossfade is ${(fi.fin * spb).toFixed(1)} s`, {cues: [c.id]});
+    const L = loopOf(c), len = c.length_bars || 8;
+    // only where it shows: a short cue (up to three cycles) whose pattern is cut off
+    if (L && L.bars > 1 && len > 0 && len <= 3 * L.bars && Math.abs(len / L.bars - Math.round(len / L.bars)) > 1e-6)
+      add("cycle", b, `${name(c)} is a ${L.bars}-bar loop in a ${len}-bar cue: it stops ${+(len % L.bars).toFixed(2)} bar${len % L.bars === 1 ? "" : "s"} into a cycle`, {cues: [c.id]});
+  });
+  const colourCues = cs.filter(c => c.lane === "colour" && spanOf(c));
+  cs.filter(c => c.lane === "lights" && loopOf(c) && loopOf(c).colour).forEach(c => {
+    const s = spanOf(c); if (!s) return;
+    const k = colourCues.find(k => { const t = spanOf(k); return t[0] < s[1] && t[1] > s[0]; });
+    if (k) add("clash", Math.max(s[0], cueBar(k)), `${name(c)} under ${name(k)}`, {cues: [c.id, k.id]});
+  });
+  (cues.automation || []).forEach(a => {
+    const pts = sortedPts(a), g = autoGroup(a);
+    if (!pts.length) return;
+    const layerSpans = AUTO_LANES.includes(g) ? cs.filter(c => c.lane === g).map(spanOf).filter(Boolean) : null;
+    const emptyAt = [];
+    for (let i = 0; i < pts.length - 1; i++){
+      const p = pts[i], q = pts[i + 1], b0 = ptBar(p), b1 = ptBar(q);
+      if (b0 === null || b1 === null || b1 - b0 < 1e-6 || p.shape === "hold" || Math.abs(q.value - p.value) < 0.005) continue;
+      if (crossesSong(p, q))
+        add("ramp", b0, `${a.target}: ${fmtValue(a, p.value)} → ${fmtValue(a, q.value)}, from ${songOfBar(b0)} into ${songOfBar(b1 - 1e-3)}`,
+            {auto: a.id, pts: [p.id, q.id]});
+      if (layerSpans){
+        // (a quick reset while the layer is empty is on purpose: only real moves count)
+        if (b1 - b0 >= 2 && !layerSpans.some(([s0, s1]) => s0 < b1 && s1 > b0)) emptyAt.push([b0, b1, p, q]);
+        const starts = cs.filter(c => c.lane === g && cueBar(c) > b0 + 1e-6 && cueBar(c) < b1 - 1e-6).length;
+        if (starts >= 3) add("under", b0, `${a.target}: ${+(b1 - b0).toFixed(1)} bars from bar ${+b0.toFixed(1)}, under ${starts} ${laneLabel(g)} cues`,
+                             {auto: a.id, pts: [p.id, q.id]});
+      }
+    }
+    if (emptyAt.length){
+      const [b0, b1, p, q] = emptyAt[0];
+      add("empty", b0, `${a.target} moves ${emptyAt.length === 1 ? `at bars ${+b0.toFixed(1)}–${+b1.toFixed(1)}`
+                                                                 : `${emptyAt.length} times, first at bar ${+b0.toFixed(1)}`} with nothing on ${laneLabel(g)}`,
+          {auto: a.id, pts: emptyAt.flatMap(e => [e[2].id, e[3].id])});
+    }
+    if (restOf(a) == null){
+      const f = pts[0], l = pts[pts.length - 1], first = show.songs[0].sections[0].bar;
+      const early = ptBar(f) > first + 8, late = ptBar(l) < show.total_bars - 8;
+      if (early || late)
+        add("rest", early ? ptBar(f) : ptBar(l), `${a.target}: ` + [early && `${fmtValue(a, f.value)} from the start to bar ${+ptBar(f).toFixed(1)}`,
+            late && `${fmtValue(a, l.value)} from bar ${+ptBar(l).toFixed(1)} to the end`].filter(Boolean).join(", "),
+            {auto: a.id, pts: [early ? f.id : l.id]});
+    }
+  });
+  show.songs.forEach(g => {
+    const start = g.sections[0] ? g.sections[0].bar : 1, end = start + g.bars;
+    const inSong = cs.filter(c => { const b = cueBar(c); return b !== null && b >= start && b < end; });
+    const own = parseFloat(String((g.info || {}).bpm || "").replace("~", ""));
+    const sg = analysis && analysis.songs.find(x => x.name === g.name);
+    const bpm = own || (sg && sg.measured_bpm);
+    const loops = inSong.filter(c => loopOf(c) && loopOf(c).bars >= 1);
+    if (bpm && Math.abs(bpm - show.tempo) / show.tempo > 0.03 && loops.length)
+      add("tempo", start, `${g.name} is ${bpm} bpm, the light loops ${show.tempo}: ${loops.length} loop cue${loops.length === 1 ? "" : "s"}`,
+          {cues: loops.map(c => c.id)});
+    if (g.sections.length <= 1 && g.bars > 32){
+      const n = analysis ? analysis.marks.filter(m => m.name && m.song === g.name).length : 0;
+      add("sections", start, `${g.name}: only “${(g.sections[0] || {}).name || "Start"}”` +
+          (n ? `; the music suggests ${n} (Show → Music)` : ""), {});
+    }
+  });
+  return out;
+}
+let checkTimer = null, checkList = [], checkOpen = new Set();
+function scheduleChecks(){ clearTimeout(checkTimer); checkTimer = setTimeout(drawChecks, 250); }
+function drawChecks(){
+  if (!show) return;
+  checkList = withLaneIdx(runChecks);
+  const bad = checkList.filter(c => CHECK_KINDS[c.kind][0] !== "info").length;
+  el("check-count").hidden = !bad; el("check-count").textContent = bad;
+  const box = el("checks");
+  if (!checkList.length){ box.innerHTML = `<div class="clean">✓ nothing found</div>`; return; }
+  const SHOW_N = 6;
+  box.innerHTML = Object.entries(CHECK_KINDS).map(([kind, [sev, title, why]]) => {
+    const items = checkList.map((c, i) => [c, i]).filter(([c]) => c.kind === kind)
+      .sort((x, y) => (x[0].bar ?? 1e9) - (y[0].bar ?? 1e9));
+    if (!items.length) return "";
+    const all = checkOpen.has(kind);
+    return `<div class="grp"><span class="dot" style="background:${SEV_COL[sev]}"></span>${title}<small>${items.length}</small></div>` +
+      `<div class="why">${why}</div>` +
+      items.slice(0, all ? items.length : SHOW_N).map(([c, i]) =>
+        `<div class="ck" data-ck="${i}">${c.bar != null ? `<b>${Math.round(c.bar * 4) / 4}</b>` : ""}${esc(c.text)}</div>`).join("") +
+      (items.length > SHOW_N ? `<div class="more" data-more="${kind}">${all ? "fewer" : `${items.length - SHOW_N} more`}</div>` : "");
+  }).join("");
+}
+el("checks").addEventListener("click", e => {
+  const m = e.target.closest("[data-more]");
+  if (m){ const k = m.dataset.more; checkOpen.has(k) ? checkOpen.delete(k) : checkOpen.add(k); drawChecks(); return; }
+  const d = e.target.closest("[data-ck]"); if (!d) return;
+  const c = checkList[+d.dataset.ck]; if (!c) return;
+  const s = c.sel;
+  // show what it's about: unfold its layer or lane, select it, go there
+  (s.cues || []).forEach(id => { const q = byId(id); if (q) hiddenLanes.delete(q.lane); });
+  if (s.auto){ const a = cues.automation.find(x => x.id === s.auto); if (a){ hiddenLanes.delete(autoGroup(a)); openAuto.add(a.id); } }
+  saveHidden();
+  selSet = new Set(s.cues || []); selPts = new Set(s.pts || []);
+  primary = (s.cues && byId(s.cues[0])) || null;
+  lastSelN = selSet.size + selPts.size;               // stay on this tab
+  if (c.bar != null) goToBar(c.bar);
+  draw();
+  const target = s.auto ? document.querySelector(`.alane[data-alane="${s.auto}"]`)
+               : s.cues && s.cues[0] ? document.querySelector(`.cue[data-id="${s.cues[0]}"]`) : null;
+  if (target) target.scrollIntoView({block: "nearest"});
+});
+
+// ----------------------------------------------------------------- room ---
+// Fit: the whole show at once (every bar, layers compact, automation folded,
+// the Resolume panel closed); again, and everything is back as it was.
+let fitWas = null;
+function toggleFit(){
+  const view = el("scroll");
+  if (!fitWas){
+    fitWas = {px: pxPerBar, left: view.scrollLeft, top: view.scrollTop, auto: [...openAuto], lanes: [...openLanes],
+              rz: !el("rz").classList.contains("folded")};
+    openAuto = new Set(); openLanes = new Set(); setRz(false, true);
+    pxPerBar = minZoom();
+    viewLeftNext = 0; try { draw(); } finally { viewLeftNext = null; }
+    view.scrollLeft = 0; view.scrollTop = 0;
+  } else {
+    const w = fitWas; fitWas = null;
+    openAuto = new Set(w.auto); openLanes = new Set(w.lanes); setRz(w.rz, true);
+    pxPerBar = w.px;
+    viewLeftNext = w.left; try { draw(); } finally { viewLeftNext = null; }
+    view.scrollLeft = w.left; view.scrollTop = w.top;
+  }
+  el("fit").classList.toggle("on", !!fitWas);
+  drawOverview(lastBar ?? undefined);
+}
+el("fit").onclick = toggleFit;
+
+// the Resolume panel is a drawer: closed unless you open it; drag its top edge for height
+function setRz(open, quiet){
+  el("rz").classList.toggle("folded", !open);
+  el("rz-fold").textContent = open ? "▾" : "▸";
+  if (!quiet) try { localStorage.setItem("rz-open", open ? "1" : ""); } catch(e){}
+  requestAnimationFrame(drawWave);
+}
+try { const h = +localStorage.getItem("rz-h"); if (h) el("rz").style.setProperty("--rz-h", h + "px"); } catch(e){}
+el("rz-grip").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const g = el("rz-grid"), h0 = g.offsetHeight, y0 = e.clientY;
+  el("rz-grip").setPointerCapture(e.pointerId);
+  const move = ev => {
+    const h = Math.max(110, Math.min(innerHeight * 0.65, h0 + y0 - ev.clientY));
+    el("rz").style.setProperty("--rz-h", h + "px");
+  };
+  const up = () => {
+    el("rz-grip").removeEventListener("pointermove", move);
+    try { localStorage.setItem("rz-h", String(Math.round(el("rz-grid").offsetHeight))); } catch(e){}
+    drawWave();
+  };
+  el("rz-grip").addEventListener("pointermove", move);
+  el("rz-grip").addEventListener("pointerup", up, {once: true});
+});
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || isTyping() || !show) return;
+  const k = e.key.toLowerCase();
+  if (k === "f"){ e.preventDefault(); toggleFit(); }
+  else if (k === "r"){ e.preventDefault(); setRz(el("rz").classList.contains("folded")); }
+  else if (k === "m"){ e.preventDefault(); el("snapmusic").onclick(); }
+});
+
+// a layer's name folds it and its automation away; alt-click: every other layer too
+let hiddenLanes = new Set();
+try { hiddenLanes = new Set(JSON.parse(localStorage.getItem("tl-hidden") || "[]")); } catch(e){}
+function saveHidden(){ try { localStorage.setItem("tl-hidden", JSON.stringify([...hiddenLanes])); } catch(e){} }
+el("tl").addEventListener("click", e => {
+  const h = e.target.closest("[data-hide]");
+  if (!h) return;
+  const id = h.dataset.hide, hiding = !hiddenLanes.has(id);
+  if (e.altKey){                                   // just this one: every other layer away, or all back
+    const all = ["main", ...LANES.map(l => l[0]).filter(x => x !== "note")];
+    hiddenLanes = hiddenLanes.size ? new Set() : new Set(all.filter(x => x !== id));
+  } else hiding ? hiddenLanes.add(id) : hiddenLanes.delete(id);
+  saveHidden(); draw();
+});
 
 // fold a lane open to see what each cue is; alt-click folds every lane
 el("tl").addEventListener("click", e => {
@@ -1453,6 +1999,8 @@ el("fade-ease").addEventListener("change", e => {
 });
 function drawSidebar(){
   drawFadeDefaults();
+  drawMusic();
+  scheduleChecks();
   el("setlist").innerHTML = show.songs.map(g => {
     return `<tr><td>${g.name}</td><td style="text-align:right;color:var(--dim)">${g.bars.toFixed(0)} bars</td>
      <td style="text-align:right;color:var(--dim)">${(g.seconds/60).toFixed(1)}m</td></tr>`;
@@ -1710,8 +2258,7 @@ function nudge(bars, laneStep){
       if (bar !== null) anchor(c, Math.max(1, bar + bars));
     }
     if (laneStep){
-      const i = LANES.findIndex(l => l[0] === c.lane);
-      c.lane = LANES[Math.max(0, Math.min(LANES.length - 1, i + laneStep))][0];
+      c.lane = laneMoved(c, LANES.findIndex(l => l[0] === c.lane), laneStep);
     }
   });
   draw(); save();
@@ -1731,7 +2278,7 @@ el("tl").addEventListener("pointerdown", e => {
   const [x, y] = tlPoint(e);
   const add = e.shiftKey || e.metaKey;
   if (e.target.closest(".ahead") || e.target.closest(".agroup") || e.target.closest(".fold") ||
-      e.target.closest(".addauto")) return;                                            // lane controls
+      e.target.closest(".addauto") || e.target.closest(".lname")) return;              // lane controls
   const segEl = e.target.closest(".seg");
   if (segEl){ openSegMenu(segEl); return; }
   const envBtn = e.target.closest("[data-env]");
@@ -1885,7 +2432,7 @@ el("tl").addEventListener("pointermove", e => {
     const top = Math.min(marquee.y0, y), bottom = Math.max(marquee.y0, y);
     const hit = [];
     laneRows.forEach(({id, el: lane}) => {
-      const t = lane.offsetTop, b = t + lane.offsetHeight;
+      const t = rowTop(lane), b = t + lane.offsetHeight;
       if (b < top || t > bottom) return;
       cues.cues.filter(c => c.lane === id).forEach(c => {
         const bar = cueBar(c);
@@ -1995,19 +2542,24 @@ el("tl").addEventListener("pointermove", e => {
     const laneStep = here === null || drag.lane0 === null ? 0 : here - drag.lane0;
     drag.start.forEach(({c, bar, lane}) => {
       if (bar !== null) anchor(c, Math.max(1, snapBar(bar + deltaBars)));
-      const li = Math.max(0, Math.min(LANES.length - 1, lane + laneStep));
-      c.lane = LANES[li][0];
+      c.lane = laneMoved(c, lane, laneStep);
     });
     draw(); save();
   }
 });
 
 function laneIndexAt(y){
-  const i = laneRows.findIndex(({el: l}) => y >= l.offsetTop && y < l.offsetTop + l.offsetHeight);
+  const i = laneRows.findIndex(({el: l}) => y >= rowTop(l) && y < rowTop(l) + l.offsetHeight);
   if (i >= 0) return LANES.findIndex(l => l[0] === laneRows[i].id);
   if (!laneRows.length) return null;
   const last = laneRows[laneRows.length - 1].el;
-  return y < laneRows[0].el.offsetTop ? 0 : y >= last.offsetTop + last.offsetHeight ? LANES.length - 1 : null;
+  return y < rowTop(laneRows[1] ? laneRows[1].el : laneRows[0].el) ? 1 : y >= rowTop(last) + last.offsetHeight ? LANES.length - 1 : null;
+}
+// a cue moved up or down a lane: notes stay notes, and nothing else becomes one
+function laneMoved(c, from, step){
+  if (c.lane === "note" || !step) return c.lane;
+  const li = Math.max(1, Math.min(LANES.length - 1, from + step));
+  return LANES[li][0];
 }
 
 const endDrag = () => {
@@ -2397,13 +2949,30 @@ el("tl").addEventListener("pointerup", endDrag);
 el("tl").addEventListener("pointercancel", endDrag);
 
 // zoom with ⌘-scroll, keeping the bar under the pointer where it is
+// ⌘-scroll and the trackpad pinch (which arrives as ctrl + wheel): the zoom follows
+// how far the fingers moved, not a fixed step per event, and the steps that arrive
+// within one frame add up instead of overwriting each other
 el("scroll").addEventListener("wheel", e => {
   if (!e.metaKey && !e.ctrlKey) return;
   e.preventDefault();
   const view = el("scroll"), r = view.getBoundingClientRect();
   const x = e.clientX - r.left + view.scrollLeft;
-  zoomTo(pxPerBar * (e.deltaY < 0 ? 1.1 : 1/1.1), xToBar(x), e.clientX - r.left);
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  const notch = Math.abs(dy) >= 50 && Number.isInteger(dy);              // a mouse wheel's click
+  const factor = notch ? (dy < 0 ? 1.15 : 1 / 1.15) : Math.exp(-dy * (e.ctrlKey ? 0.012 : 0.004));
+  zoomTo(zoomBase() * Math.max(0.5, Math.min(2, factor)), xToBar(x), e.clientX - r.left);
 }, {passive:false});
+// Safari sends the pinch as gesture events instead
+let gestureBase = null;
+el("scroll").addEventListener("gesturestart", e => { e.preventDefault(); gestureBase = zoomBase(); });
+el("scroll").addEventListener("gesturechange", e => {
+  e.preventDefault();
+  if (gestureBase === null) return;
+  const view = el("scroll"), r = view.getBoundingClientRect();
+  const sx = (e.clientX ?? r.left + view.clientWidth / 2) - r.left;
+  zoomTo(gestureBase * e.scale, xToBar(view.scrollLeft + sx), sx);
+});
+el("scroll").addEventListener("gestureend", e => { e.preventDefault(); gestureBase = null; });
 // the slider runs 0..1 on a log scale, from the whole set to MAX_ZOOM, around the view's centre
 const sliderPx = v => minZoom() * Math.pow(MAX_ZOOM / minZoom(), v);
 const sliderPos = px => Math.log(px / minZoom()) / Math.log(MAX_ZOOM / minZoom());
@@ -2417,18 +2986,26 @@ el("zoom").addEventListener("input", () => {
 const MAX_ZOOM = 64;
 const minZoom = () => Math.max(0.05, Math.min(3, (el("scroll").clientWidth - 24) / (show.total_bars + 4)));
 let zoomReq = null;
+const zoomBase = () => zoomReq ? zoomReq.px : pxPerBar;        // where the zoom is going, this frame
 function zoomTo(px, bar, screenX){
   const first = !zoomReq;
-  zoomReq = {px, bar, screenX};
+  px = Math.max(minZoom(), Math.min(MAX_ZOOM, px));            // no dead zone past either end
+  // the bar under the pointer stays the one it was when this frame's zoom began
+  zoomReq = first ? {px, bar, screenX} : {px, bar: zoomReq.bar, screenX: zoomReq.screenX};
   if (document.hidden) applyZoom();         // no frames come while hidden
   else if (first) requestAnimationFrame(applyZoom);
 }
 function applyZoom(){
   if (!zoomReq) return;
   const {px, bar, screenX} = zoomReq; zoomReq = null;
-  pxPerBar = Math.max(minZoom(), Math.min(MAX_ZOOM, px));
-  draw();
-  el("scroll").scrollLeft = barToX(bar) - screenX;
+  const next = Math.max(minZoom(), Math.min(MAX_ZOOM, px));
+  if (Math.abs(next - pxPerBar) < 1e-9) return;
+  pxPerBar = next;
+  const left = Math.max(0, barToX(bar) - screenX);
+  viewLeftNext = left;                          // build around where the view is going
+  try { draw(false); } finally { viewLeftNext = null; }     // (the sidebar doesn't change with the zoom)
+  el("scroll").scrollLeft = left;
+  drawWave();
   drawOverview(lastBar ?? undefined);
 }
 
@@ -2906,12 +3483,8 @@ function paintStates(){
   });
 }
 
-el("rz-fold").onclick = () => {
-  const folded = el("rz").classList.toggle("folded");
-  el("rz-fold").textContent = folded ? "▸" : "▾";
-  try { localStorage.setItem("rz-folded", folded ? "1" : ""); } catch(e){}
-};
-try { if (localStorage.getItem("rz-folded")){ el("rz").classList.add("folded"); el("rz-fold").textContent = "▸"; } } catch(e){}
+el("rz-fold").onclick = () => setRz(el("rz").classList.contains("folded"));
+try { setRz(localStorage.getItem("rz-open") === "1", true); } catch(e){ setRz(false, true); }
 
 el("rz-grid").addEventListener("click", e => {          // find the cues that use this clip
   const d = e.target.closest(".rz-clip, .rz-col");
@@ -2969,7 +3542,7 @@ function showGhost(t){
   const g = document.createElement("div");
   g.className = "ghost";
   g.style.left = barToX(t.bar) + "px";
-  g.style.top = row.el.offsetTop + 16 + "px";
+  g.style.top = rowTop(row.el) + 16 + "px";
   g.style.height = row.el.offsetHeight - 20 + "px";
   g.style.width = Math.max(16, (+el("snap").value || 8) * pxPerBar) + "px";
   g.textContent = `${dragItem.name} · bar ${t.bar.toFixed(0)}`;
@@ -3074,10 +3647,22 @@ async function loadPeaks(file){
   try {
     const p = await (await fetch("audio/peaks/" + encodeURIComponent(file))).json();
     const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
-    if (file === cues.audio.file){ peaks = {rate: p.rate, peak: bytes(p.peak), rms: bytes(p.rms)}; peaksGen++; }
+    if (file === cues.audio.file){ peaks = {rate: p.rate, peak: bytes(p.peak), rms: bytes(p.rms)};
+                                   peaks.lv = {peak: halvings(peaks.peak), rms: halvings(peaks.rms)}; peaksGen++; }
   } catch(e){}
   if (file === cues.audio.file) peaksLoading = false;
   drawWave(); drawOverview(lastBar ?? undefined);
+}
+// [data, data's max over pairs, over fours, …]: a pixel spanning many samples
+// reads one value from the right level instead of all of them
+function halvings(a){
+  const out = [a];
+  while (out[out.length - 1].length > 64){
+    const p = out[out.length - 1], q = new Uint8Array(Math.ceil(p.length / 2));
+    for (let i = 0; i < q.length; i++) q[i] = Math.max(p[2 * i], p[2 * i + 1] || 0);
+    out.push(q);
+  }
+  return out;
 }
 function drawWave(){
   const view = el("scroll"), c = waveCanvas;
@@ -3097,13 +3682,16 @@ function drawWave(){
     return;
   }
   const accent = css.getPropertyValue("--accent").trim() || "#ffd54a";
-  const mid = h / 2, amp = mid - 3, n = peaks.peak.length;
+  const mid = h / 2, amp = mid - 3;
   const idx = x => Math.floor(barToTime(xToBar(view.scrollLeft + x)) * peaks.rate);
+  const perPx = Math.max(1, idx(1) - idx(0));
+  const k = Math.max(0, Math.min((peaks.lv ? peaks.lv.peak.length : 1) - 1, Math.floor(Math.log2(perPx)) - 1));
   for (let layer = 0; layer < 2; layer++){
-    const data = layer ? peaks.rms : peaks.peak;
+    const data = peaks.lv ? peaks.lv[layer ? "rms" : "peak"][k] : (layer ? peaks.rms : peaks.peak);
+    const sh = peaks.lv ? k : 0, n = data.length;
     g.fillStyle = accent; g.globalAlpha = layer ? .85 : .28;
     for (let x = 0; x < w; x++){
-      let i0 = Math.max(0, idx(x)), i1 = Math.min(n, Math.max(i0 + 1, idx(x + 1)));
+      let i0 = Math.max(0, idx(x) >> sh), i1 = Math.min(n, Math.max(i0 + 1, idx(x + 1) >> sh));
       if (i0 >= n || i1 <= 0) continue;
       let v = 0;
       for (let i = i0; i < i1; i++) if (data[i] > v) v = data[i];

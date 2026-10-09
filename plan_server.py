@@ -39,6 +39,8 @@ DATA = {"/rig.json": RIG,
 READONLY = {"/show.json": os.path.join(SHOW, "show.json"),
             "/fixtures.json": os.path.join(HERE, "fixtures.json"),
             "/osc_map.json": MAP,
+            # what the music does, per bar (analyse_music.py)
+            "/analysis.json": os.path.join(SHOW, "analysis.json"),
             # what cue_player is doing right now, for the timeline to mirror
             "/player.json": os.path.join(HERE, ".live", "player.json")}
 PAGE = os.path.join(HERE, "plan_editor.html")
@@ -108,6 +110,7 @@ def library_candidate(cid):
     return next((c for c in library_scan() if c["id"] == cid), None)
 # folders the Band view may play from, by the name in the URL
 CONTENT = {"light-loops": os.path.join(HERE, "content", "light-loops"),
+           "colour-loops": os.path.join(HERE, "content", "colour-loops"),
            "light-looks": os.path.join(SHOW, "light-looks")}
 LIB = os.path.join(HERE, "lib")
 AUDIO = os.path.join(SHOW, "audio")
@@ -254,6 +257,37 @@ def health():
     return out
 
 
+_analysis = {"proc": None}
+
+
+def analyse_start():
+    """Run analyse_music.py in the background; its output goes to .live/analysis.log."""
+    p = _analysis["proc"]
+    if p and p.poll() is None:
+        raise RuntimeError("already listening")
+    uv = shutil.which("uv") or next((c for c in ("/opt/homebrew/bin/uv", "/usr/local/bin/uv",
+                                                os.path.expanduser("~/.local/bin/uv")) if os.path.exists(c)), None)
+    if not uv:
+        raise RuntimeError("uv isn't installed: brew install uv")
+    os.makedirs(os.path.join(HERE, ".live"), exist_ok=True)
+    log = open(os.path.join(HERE, ".live", "analysis.log"), "w")
+    env = dict(os.environ, INTERMISSION_SHOW=SHOW,
+               PATH=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin")
+    _analysis["proc"] = subprocess.Popen([uv, "run", os.path.join(HERE, "analyse_music.py")], cwd=HERE,
+                                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+
+
+def music_status():
+    p = _analysis["proc"]
+    made = None
+    try:
+        made = json.load(open(READONLY["/analysis.json"])).get("made")
+    except (OSError, ValueError):
+        pass
+    return {"running": bool(p and p.poll() is None), "failed": bool(p and p.poll() not in (None, 0)),
+            "made": made, "log": host.tail("analysis.log", 8)}
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     last_backup = 0.0
 
@@ -308,6 +342,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             name = (q.get("name") or ["player.log"])[0]
             return self._send(200, json.dumps({"name": name, "text": host.tail(name)}).encode())
+        if path == "/music/status":
+            return self._send(200, json.dumps(music_status()).encode())
         if path == "/projects":
             return self._send(200, json.dumps(host.listing()).encode())
         if path in ("/library", "/library.html"):
@@ -667,6 +703,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, json.dumps(out).encode())
         if path.startswith("/host/") or path.startswith("/projects/"):
             return self.host_post(path)
+        if path == "/music/analyse":
+            # listen to the bounce again (a few minutes), in the background
+            if not self.is_local():
+                return self._send(403, json.dumps({"error": "only the show Mac runs the analysis"}).encode())
+            try:
+                analyse_start()
+            except (RuntimeError, OSError) as e:
+                return self._send(409, json.dumps({"error": str(e)}).encode())
+            return self._send(200, json.dumps(music_status()).encode())
         if path == "/transport":
             # the timeline's playhead, for the player to follow when Live isn't playing.
             # The browser never talks to Resolume: it only says where it is.
