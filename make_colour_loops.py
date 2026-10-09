@@ -6,6 +6,7 @@
 
     uv run make_colour_loops.py              # every one, into content/colour-loops
     uv run make_colour_loops.py --list       # what there is
+    uv run make_colour_loops.py --swatches   # only the timeline's colour swatches, into loops.json
 
 The presets on the Lights layer are white on black: movement only. Light colour
 is the layer above them, in Multiply, so whatever colour it holds is the colour
@@ -143,6 +144,54 @@ LOOPS = [
 ]
 
 
+def swatch(fn, bars, S):
+    """What the clip looks like over its loop, small, for the timeline: up to two
+    rows of colours (two groups of fixtures that do something different, like
+    bars and pars, or the two sides), a few steps a bar. One row when the whole
+    rig shows the same colour."""
+    steps = max(4, min(64, bars * 4))
+    n = int(S.FI.max()) + 1
+    traj = np.zeros((steps, n, 3))                       # step, fixture, rgb
+    for k in range(steps):
+        c = np.asarray(fn(k / steps, S, None), dtype=float)
+        for f in range(n):
+            traj[k, f] = c[S.FI == f].mean(0)
+    flat = traj.transpose(1, 0, 2).reshape(n, -1)       # each fixture's colours, all the way through
+    # two groups of fixtures: start from the two that differ most, then nearest wins
+    d = np.linalg.norm(flat[:, None] - flat[None], axis=2)
+    i, j = np.unravel_index(np.argmax(d), d.shape)
+    if d[i, j] / math.sqrt(steps) < 0.12:
+        groups = [np.arange(n)]
+    else:
+        a, b = flat[i], flat[j]
+        for _ in range(8):
+            near_a = np.linalg.norm(flat - a, axis=1) <= np.linalg.norm(flat - b, axis=1)
+            a, b = flat[near_a].mean(0), flat[~near_a].mean(0)
+        groups = [np.where(near_a)[0], np.where(~near_a)[0]]
+        # rows keep their place: bars over pars when that's the split, else stage left on top
+        cols = [np.isin(S.FI, g) for g in groups]
+        barfrac = [S.BAR[c].mean() for c in cols]
+        if abs(barfrac[0] - barfrac[1]) > 0.5:
+            order = sorted(range(2), key=lambda k: -barfrac[k])
+        else:
+            order = sorted(range(2), key=lambda k: S.SIDE[cols[k]].mean())
+        groups = [groups[k] for k in order]
+    hexc = lambda c: "#%02x%02x%02x" % tuple(int(round(v * 255)) for v in np.clip(c, 0, 1))
+    return {"steps": steps, "rows": [[hexc(traj[k, g].mean(0)) for k in range(steps)] for g in groups]}
+
+
+def write_swatches(out, S):
+    """Add each clip's swatch to an existing loops.json, without rendering anything."""
+    path = os.path.join(out, "loops.json")
+    data = json.load(open(path))
+    by = {n: (fn, b) for n, fn, b, _, _ in LOOPS}
+    for l in data["loops"]:
+        if l["name"] in by:
+            l["swatch"] = swatch(by[l["name"]][0], by[l["name"]][1], S)
+    json.dump(data, open(path, "w"), indent=1)
+    print(f"[colour] swatches for {sum('swatch' in l for l in data['loops'])} clips in {path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--size", default="1920x120", help="the control band, WxH")
@@ -151,6 +200,8 @@ def main():
     ap.add_argument("--crf", type=int, default=14)
     ap.add_argument("--only", help="comma-separated names")
     ap.add_argument("--list", action="store_true", help="print them and stop")
+    ap.add_argument("--swatches", action="store_true",
+                    help="only add the timeline's colour swatches to loops.json (no rendering)")
     ap.add_argument("--out", default=os.path.join(HERE, "content", "colour-loops"))
     a = ap.parse_args()
     if a.list:
@@ -160,9 +211,11 @@ def main():
                 if c == cat:
                     print(f"    {n:<24} {b:>2} bar{'s' if b > 1 else ' '}  {what}")
         return
+    w, h = (int(v) for v in a.size.lower().split("x"))
+    if a.swatches:
+        return write_swatches(a.out, Stage(w))
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg not found")
-    w, h = (int(v) for v in a.size.lower().split("x"))
     a.bpm = a.bpm or float(band.load("show.json", {}).get("tempo") or 120)
     S = Stage(w)
     os.makedirs(a.out, exist_ok=True)
@@ -176,7 +229,8 @@ def main():
         print(f"  {cat:<7} {name:<24} {bars:>2} bar(s)  {seconds:5.1f}s")
     json.dump({"bpm": a.bpm, "fps": a.fps, "size": [w, h], "categories": CATEGORIES,
                "loops": [{"file": f"{n}.mp4", "name": n, "bars": b, "category": c, "what": wh,
-                          "card": f"{n}.png", "colour": True} for n, _, b, c, wh in LOOPS]},
+                          "card": f"{n}.png", "colour": True, "swatch": swatch(fn, b, S)}
+                         for n, fn, b, c, wh in LOOPS]},
               open(os.path.join(a.out, "loops.json"), "w"), indent=1)
     lines = ["# Colour clips for the Light colour layer", "",
              f"{w}x{h}, {S.n} fixtures, at {a.bpm:g} bpm. Made by `uv run make_colour_loops.py`.", "",
