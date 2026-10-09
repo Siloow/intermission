@@ -600,7 +600,7 @@ def _read_screen():
         avg = px.reshape(-1, 4)[::97, :3].mean(axis=0) / 255
         lum = float(avg @ np.array([0.2126, 0.7152, 0.0722]))
         spill.color = tuple(float(c) / max(1e-3, avg.max()) for c in avg)
-        spill.energy = 6000 * lum
+        spill.energy = 1200 * lum    # tuned for the spill facing the room (2026-10-08)
     return True
 
 
@@ -610,7 +610,7 @@ def _screen_to_testcard():
         _set_screen_image(card)
     spill = bpy.data.lights.get("SCREEN_SPILL")
     if spill:
-        spill.color, spill.energy = (0.55, 0.5, 0.65), 2500
+        spill.color, spill.energy = (0.55, 0.5, 0.65), 500
 
 
 # --------------------------------------------------------------------- tick --

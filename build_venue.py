@@ -357,11 +357,11 @@ def build_screen(coll):
     sd = bpy.data.lights.new("SCREEN_SPILL", "AREA")
     sd.shape = "RECTANGLE"
     sd.size, sd.size_y = SCREEN_WIDTH, SCREEN_HEIGHT
-    sd.energy = 2500
+    sd.energy = 500
     sd.color = (0.55, 0.5, 0.65)
     spill = link(bpy.data.objects.new("SCREEN_SPILL", sd), coll)
     spill.location = (0, SCREEN_Y + 0.15, SCREEN_CENTRE.z)
-    spill.rotation_euler = (math.radians(-90), 0, 0)  # face +Y, toward the room
+    spill.rotation_euler = (math.radians(90), 0, 0)   # area lights emit along -Z: this faces +Y, the room
     return screen
 
 
