@@ -212,10 +212,21 @@ def td_connect(mapping):
 
 
 def td_scenes():
+    """The names of the set's scenes, from td_stills.py's scenes.json next to the
+    project's TD set (td/liveset/scenes.json by default), else the old td/scenes.json."""
+    paths = []
     try:
-        return {s["name"] for s in json.load(open(showfolder.path("td", "scenes.json"))).get("scenes", [])}
-    except (OSError, ValueError, KeyError, TypeError):
-        return set()
+        import td_stills
+        paths.append(td_stills.list_path())
+    except Exception:
+        pass
+    paths.append(showfolder.path("td", "scenes.json"))
+    for path in paths:
+        try:
+            return {s["name"] for s in json.load(open(path)).get("scenes", [])}
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return set()
 
 
 def td_fade(cue, show, key="fade_bars"):
@@ -483,6 +494,7 @@ class Rest:
     """Resolume parameters by id, over one kept-open HTTP connection: ~0.2 ms a set."""
     def __init__(self, host, port=8080):
         self.host, self.port, self.conn, self.warned = host, port, None, False
+        self.refused = False         # the last failure was "nothing listening" (Arena closed)
 
     by_id = True                 # Arena 7.19 has no /parameter/by-id: then through the owner
 
@@ -515,8 +527,13 @@ class Rest:
                 resp = self.conn.getresponse()
                 resp.read()
                 return resp.status
+            except ConnectionRefusedError:
+                self.conn = None                   # nothing listening: no point in a retry
+                self.refused = True
+                break
             except (OSError, http.client.HTTPException):
                 self.conn = None                   # reconnect once, then give up this value
+                self.refused = False
         if not self.warned:
             print(f"{CLEAR}   !! Resolume's web server isn't answering: automation to its parameters paused")
             self.warned = True
@@ -648,8 +665,19 @@ class Player:
         self.heard_t = 0.0           # when Live last answered at all
 
     def clear(self, layer):
-        """Empty a layer: over the REST API, since Resolume ignores it over OSC."""
-        if not (self.rest and self.rest.clear_layer(layer)):
+        """Empty a layer: over the REST API, since Resolume ignores it over OSC.
+        Arena's web server stalls for a moment while a big clip loads, so a clear
+        that gets no answer is tried again a few times before giving up."""
+        ok = False
+        patience = getattr(self, "clear_patience", 0.0)         # a jump sets one small budget for all its clears
+        while True:
+            ok = bool(self.rest and self.rest.clear_layer(layer))
+            if ok or not self.rest or self.rest.refused or time.monotonic() > patience:
+                break
+            time.sleep(0.2)
+        if not ok:
+            if self.rest:
+                print(f"{CLEAR}   !! layer {layer}: Resolume's web server didn't take the clear; sent over OSC (which Arena may ignore)")
             self.sender.send(f"/composition/layers/{layer}/clear", [1])
         self.cleared_at[layer] = time.monotonic()
 
@@ -917,7 +945,13 @@ class Player:
         for entry in (self.plan if plan is None else plan):
             if entry["beat"] is None or entry["beat"] > beat:
                 continue
-            out[entry["cue"]["lane"]] = entry          # an end counts: that lane is empty now
+            # an end counts: that lane is empty now. Not an end that hands over to
+            # the next cue on the lane: it sorts after that cue (its fade-out tail
+            # runs past the cue's start), and the cue, or whatever came after it,
+            # is already this lane's state.
+            if entry.get("end_of") and entry.get("handover"):
+                continue
+            out[entry["cue"]["lane"]] = entry
         return out
 
     def reload(self, show, plan, automation):
@@ -963,6 +997,7 @@ class Player:
         stale = sorted(managed - claimed)
         if stale:
             print(f"{CLEAR}   >> nothing plays on layer {', '.join(map(str, stale))} here: cleared")
+            self.clear_patience = time.monotonic() + 1.2       # retries for all of them, at most this long
             for L in stale:
                 self.clear(L)
         for lane in ("scenes", "screen", "overlay", "lights", "colour", "td"):
