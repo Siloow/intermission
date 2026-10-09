@@ -699,9 +699,11 @@ the player uses the positions in <code>osc_map.json</code>.</div>
   <div class="card">
     <h3>Automation lanes — things that move</h3>
     <ul>
-      <li>One OSC target per lane, picked from the library.</li>
+      <li>One target per lane. Lanes sit folded as a thin strip with their value;
+        <b>▸</b> (or the name) opens one to edit it.</li>
       <li>Double-click to add a point, drag to move it, double-click to remove it.</li>
-      <li>Each point either <b>ramps</b> to the next or <b>holds</b> until it.</li>
+      <li>Values are what's <i>sent</i>, in the target's units: % , °, px, bpm.
+        A target with a curve (Lights base) is drawn and edited after it.</li>
       <li>Sent only when the value moves, so a flat stretch costs nothing.</li>
     </ul>
   </div>
@@ -709,16 +711,31 @@ the player uses the positions in <code>osc_map.json</code>.</div>
 
 <h3>Shaping automation</h3>
 <p>Points anchor to sections like cues. What happens <i>between</i> two points
-is the first point's shape:</p>
+is the first point's shape. An open lane shows it as a small chip in the middle
+of each stretch: click the chip to change it.</p>
 <table>
   <tr><th>Shape</th><th>Does</th><th>How</th></tr>
   <tr><td>straight</td><td>a steady ramp</td><td>the default</td></tr>
-  <tr><td>ease in / ease out</td><td>slow then fast / fast then slow</td><td><kbd>alt</kbd>-drag the line up or down to bend it any amount, or pick it in <b>To the next</b></td></tr>
-  <tr><td>S-curve</td><td>eases both ends; <kbd>alt</kbd>-drag makes it steeper</td><td><b>To the next</b></td></tr>
-  <tr><td>hold</td><td>stays, then jumps at the next point</td><td><b>To the next</b></td></tr>
+  <tr><td>ease in / ease out</td><td>slow then fast / fast then slow</td><td>the chip, or <kbd>alt</kbd>-drag the line up or down to bend it any amount</td></tr>
+  <tr><td>S-curve</td><td>eases both ends; <kbd>alt</kbd>-drag makes it steeper</td><td>the chip</td></tr>
+  <tr><td>step</td><td>stays, then jumps at the next point</td><td>the chip</td></tr>
 </table>
 <p>The timeline draws exactly what the player sends — they share one formula.</p>
 <ul>
+  <li><b>✦ gesture</b> in an open lane's header makes one of the moves a show is
+    made of, at the playhead (or your last selected point), with the value in the
+    target's units:
+    <i>build to here</i> (ease in over N bars, then hold), <i>snap here</i> (a step),
+    <i>dip and recover</i>, <i>breathe</i> (swell and fall every 4 bars) and
+    <i>hold to the end of the song</i> (the next song starts where the lane was).
+    It replaces the points in its own stretch only.</li>
+  <li><b>Amber</b>: a ramp that runs on from one song into the next. Usually a
+    point is missing where the song ends; the chip's menu adds it
+    (<i>close it in …</i>). Slow drifts across songs are fine to leave amber.</li>
+  <li><b>rest</b> in the header: a target's value before the first point and after
+    the last, drawn as the faint dashed line. Empty, the nearest point holds there
+    (as before). The player uses the same rule. It lives in
+    <code>osc_map.json</code>, so every lane on that target shares it.</li>
   <li><b>∿</b> in a lane's header draws a shape over a stretch: sine (breathing),
     triangle, saw up (builds), saw down, square (on/off) or random (drifting),
     every N bars, between two levels. It works on your selected points' stretch,
@@ -727,7 +744,7 @@ is the first point's shape:</p>
   <li><kbd>⌘</kbd>-drag in a lane draws freehand; it's thinned to the few points
     that keep its shape.</li>
   <li><kbd>shift</kbd>-drag a point changes only its value, five times finer.</li>
-  <li>While dragging, the value shows by the cursor — in % and in the target's own units.</li>
+  <li>While dragging, the value shows by the cursor, in the target's own units.</li>
   <li><kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy points and paste them at the playhead, in the same lanes.</li>
 </ul>
 
@@ -744,7 +761,7 @@ else Resolume has there. The Transforms that place the band — the Lights layer
 and the composition's — aren't offered: moving them would move what the fixtures read.</p>
 
 <h3>Automating Resolume parameters</h3>
-<p>The <b>＋</b> buttons and a lane's menu (<b>＋ a Resolume parameter…</b>) list the
+<p>The <b>＋</b> buttons and a lane's name button (it opens the same picker) list the
 parameters in the open composition that can move: the master, composition and layer
 opacity, and every parameter of every effect (<i>Lights · Colorize · Opacity</i>).
 Type any words to find one.</p>
@@ -752,7 +769,7 @@ Type any words to find one.</p>
   <li>It's stored by its <b>name</b> — layer, effect, parameter — not by an id, so it
     survives Arena restarting. The player sends it over the REST API at
     ~60 per second (about 0.2 ms each); an effect goes by its place in the layer's list, the only way Arena 7.19 takes it.</li>
-  <li>The button next to the lane's value (<i>80…150</i>) sets what 0% and 100%
+  <li>The range button in an open lane's header (<i>80…150</i>) sets what 0% and 100%
     mean in the parameter's own units. It starts at the full range, which is often
     too wide: Scale goes to 1000, where 100 is normal size.</li>
   <li>Two effects with the same name on one layer are <i>Blur</i> and <i>Blur #2</i>.
@@ -779,6 +796,12 @@ TouchDesigner, or anything else) are written by hand as above.</p>
   <li><b>curve</b> — −1 to 1, for the whole target. Leave it at 0 and shape the
     lanes instead; use it only to correct a response, like pars that barely
     change in their bottom quarter.</li>
+  <li><b>rest</b> — optional, 0..1 of the lane: the value before a lane's first
+    point and after its last. Set it with <b>rest</b> in a lane's header, in the
+    target's units. Without it, the nearest point holds.</li>
+  <li><b>unit</b> — optional: the suffix the editor shows values with, e.g.
+    <code>"unit": "px"</code> (<code>"%"</code> on a 0..1 range shows 0–100). Without it
+    the editor guesses from the name (hue in °, scale in %, position in px, tempo in bpm).</li>
   <li><b>host / port</b> — optional; default is Resolume from the top of the file.</li>
 </ul>
 <div class="note">The hand-written OSC targets in there now are

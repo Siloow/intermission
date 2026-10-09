@@ -878,23 +878,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._send(200, json.dumps({"name": have["name"]}).encode())
 
     def target_range(self):
-        """Set the part of a target's range that 0..100% of its lane covers."""
+        """Set the part of a target's range that 0..100% of its lane covers,
+        and/or its rest value (0..1 of the lane; null: the nearest point holds)."""
         try:
             n = int(self.headers.get("Content-Length", 0))
             req = json.loads(self.rfile.read(n) or b"{}")
-            lo, hi = float(req["min"]), float(req["max"])
+            if "min" not in req and "max" not in req and "rest" not in req:
+                raise KeyError("min and max, or rest")
             mp = MAP
             m = json.load(open(mp))
             t = next((t for t in m.get("targets", []) if t["name"] == req.get("name")), None)
             if not t:
                 raise ValueError(f"no target called {req.get('name')!r}")
-            t["min"], t["max"] = lo, hi
+            if "min" in req or "max" in req:
+                t["min"], t["max"] = float(req["min"]), float(req["max"])
+            if "rest" in req:
+                if req["rest"] is None:
+                    t.pop("rest", None)
+                else:
+                    r = float(req["rest"])
+                    if not 0.0 <= r <= 1.0:
+                        raise ValueError("rest is 0..1 of the lane")
+                    t["rest"] = r
             tmp = mp + ".tmp"
             json.dump(m, open(tmp, "w"), indent=2)
             os.replace(tmp, mp)
         except (ValueError, TypeError, KeyError, OSError) as e:
             return self._send(400, json.dumps({"error": str(e)}).encode())
-        return self._send(200, json.dumps({"name": t["name"], "min": lo, "max": hi}).encode())
+        return self._send(200, json.dumps({k: t.get(k) for k in ("name", "min", "max", "rest")}).encode())
 
     def look_clip(self):
         """Render looks onto the control band and load them into the lights

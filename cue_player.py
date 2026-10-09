@@ -601,10 +601,14 @@ def clip_opacity_address(messages):
     return None
 
 
-def value_at(points, beat):
-    """The lane's value (0..1) at a beat: linear or hold between points."""
+def value_at(points, beat, rest=None):
+    """The lane's value (0..1) at a beat: shaped between points. Before the
+    first point and after the last it is the target's rest value, if it has
+    one, else the nearest point's."""
     if not points:
         return None
+    if rest is not None and (beat < points[0][0] or beat > points[-1][0]):
+        return rest
     if beat <= points[0][0]:
         return points[0][1]
     for (b0, v0, shape, curve), (b1, v1, _, _) in zip(points, points[1:]):
@@ -704,7 +708,7 @@ class Player:
     def automate(self, beat, force=False):
         """Send each lane's value at this beat, but only when it has moved."""
         for a in self.automation:
-            v = value_at(a["points"], beat)
+            v = value_at(a["points"], beat, a["spec"].get("rest"))
             if v is None:
                 continue
             lid = a["lane"].get("id") or a["lane"].get("target")

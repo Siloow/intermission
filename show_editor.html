@@ -68,14 +68,35 @@
   .cue .grip.r{right:0}
   .cue.fired{box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.55)}
 
-  .alane{position:relative;height:88px;border-bottom:1px solid var(--border);background:#101216}
-  .alane svg{position:absolute;left:0;top:0;overflow:visible}
-  .alane .ahead{position:sticky;left:6px;width:max-content;transform:translateY(4px);z-index:3;display:flex;gap:4px;align-items:center;
-    padding:3px;background:rgba(21,23,28,.92);border:1px solid var(--border);border-radius:var(--r)}
-  .alane .ahead select{width:auto;max-width:230px;height:24px}
-  .alane .ahead button{height:24px;padding:0 7px}
-  .alane .ahead .val{color:var(--auto);font-variant-numeric:tabular-nums;min-width:36px;font-size:var(--fs-sm);
+  .alane{position:relative;border-bottom:1px solid var(--border);background:#101216}
+  .alane.open{background:#121419}
+  .alane svg{position:absolute;left:0;overflow:visible}
+  /* the lane's header: its own bar above the curve, never over it */
+  .alane .ahead{position:sticky;left:6px;top:0;width:max-content;z-index:3;display:flex;gap:4px;align-items:center;height:26px;
+    padding:0 3px}
+  .alane:not(.open) .ahead{height:15px;gap:6px}
+  .alane .ahead button{height:21px;padding:0 7px;font-size:var(--fs-sm)}
+  .alane .ahead .afold{width:20px;padding:0;border:0;background:none;color:var(--text-3)}
+  .alane:not(.open) .ahead .afold{height:15px;font-size:12px;line-height:15px}
+  .alane .ahead .afold:hover{color:var(--text)}
+  .alane .ahead .tbtn{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .alane .ahead .aname{font-size:var(--fs-xs);color:var(--text-2);cursor:pointer;white-space:nowrap}
+  .alane .ahead .aname:hover{color:var(--text)}
+  .alane .ahead .val{color:var(--auto);font-variant-numeric:tabular-nums;min-width:40px;font-size:var(--fs-sm);
     padding:0 4px;font-weight:600}
+  .alane:not(.open) .ahead .val{font-size:var(--fs-xs);font-weight:500}
+  /* segment chips: the shape of each stretch, in its middle */
+  .seg{cursor:pointer}
+  .seg rect{fill:#1b1e25;stroke:#3a3f4b;stroke-width:1}
+  .seg path{fill:none;stroke:var(--auto);stroke-width:1.4}
+  .seg:hover rect{stroke:var(--auto);fill:#232733}
+  .seg.warn rect{stroke:var(--warn)}
+  .seg.warn path{stroke:var(--warn)}
+  #seg-list .it{padding:4px 8px;border-radius:var(--r-sm);cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm)}
+  #seg-list .it:hover,#seg-list .it.hi{background:var(--surface-3)}
+  #seg-list .it small{color:var(--text-3);white-space:nowrap}
+  #segmenu{width:340px;padding:10px}
+  #gesture{width:320px}
   .apt{cursor:grab}
   .agroup{position:relative;height:30px;border-bottom:1px solid var(--border);background:#0f1114}
   .agroup .name{position:sticky;left:6px;width:max-content;transform:translateY(4px);padding:1px 8px 1px 4px;font-size:var(--fs-xs);font-weight:650;
@@ -328,8 +349,8 @@
           </div>
           <div class="section" id="pt-editor" hidden>
             <div class="section-title">Automation points <span class="spacer"></span><span class="badge" id="pt-count"></span></div>
-            <div class="row"><label>Value</label><input id="pt-value" type="number" min="0" max="1" step="0.01"></div>
-            <div class="row"><label>To the next</label><select id="pt-shape">
+            <div class="row"><label>Value</label><input id="pt-value" type="number" step="any"><span class="sub" id="pt-unit"></span></div>
+            <div class="row"><label>Segment after it</label><select id="pt-shape">
               <option value="linear">straight ramp</option>
               <option value="in">ease in — slow, then fast</option>
               <option value="out">ease out — fast, then slow</option>
@@ -425,6 +446,25 @@
   <p class="sub" id="sh-note" style="margin:4px 0 8px"></p>
   <div class="btns"><button id="sh-apply" class="primary">Draw it</button><button id="sh-cancel">Cancel</button></div>
 </div>
+<div id="gesture" class="pop" hidden>
+  <h3 id="gs-title">Gesture</h3>
+  <div class="row"><label>Gesture</label><select id="gs-kind">
+    <option value="build">build to here — ease in, then hold</option>
+    <option value="snap">snap here — a step at the bar</option>
+    <option value="dip">dip and recover</option>
+    <option value="breathe">breathe — swell and fall</option>
+    <option value="hold">hold to the end of the song</option></select></div>
+  <div class="row"><label id="gs-vlabel">To</label><input id="gs-value" type="number" step="any"><span class="sub" id="gs-unit"></span></div>
+  <div class="row" id="gs-len-row"><label>Over</label><input id="gs-len" type="number" step="1" min="1" value="8"><span class="sub">bars</span></div>
+  <div class="row"><label>At bar</label><input id="gs-at" type="number" step="0.25"></div>
+  <p class="sub" id="gs-note" style="margin:4px 0 8px"></p>
+  <div class="btns"><button id="gs-apply" class="primary">Apply</button><button id="gs-cancel">Cancel</button></div>
+</div>
+<div id="segmenu" class="pop" hidden>
+  <h3>Segment</h3>
+  <div id="seg-list"></div>
+  <p class="sub" id="seg-note" style="margin:6px 0 0"></p>
+</div>
 <div id="tpick" class="pop" hidden>
   <h3 id="tp-title">Automate</h3>
   <input id="tp-q" placeholder="layer, effect or parameter…" autocomplete="off">
@@ -512,7 +552,6 @@ function anchor(c, bar){            // re-anchor a cue to whatever section it no
   c.offset_bars = Math.round(bar - at.s.bar);
 }
 const newId = () => "c" + Math.random().toString(36).slice(2, 9);
-const APAD = 12;                               // px above and below the curve
 function ptBar(p){ const s = sectionAt(p.song, p.section); return s ? s.bar + (+p.offset_bars || 0) : null; }
 function anchorPt(p, bar){
   const at = placeOf(bar); if (!at) return;
@@ -540,6 +579,9 @@ function bend(t, shape, curve){
 function valueAt(a, bar){
   const pts = sortedPts(a);
   if (!pts.length) return null;
+  const rest = restOf(a);
+  if (bar < ptBar(pts[0])) return rest ?? pts[0].value;
+  if (bar > ptBar(pts[pts.length - 1])) return rest ?? pts[pts.length - 1].value;
   if (bar <= ptBar(pts[0])) return pts[0].value;
   for (let i = 0; i < pts.length - 1; i++){
     const b0 = ptBar(pts[i]), b1 = ptBar(pts[i+1]);
@@ -621,6 +663,45 @@ function toggleEnv(c){
   draw();
   el("save").textContent = envEdit ? "clip opacity: drag the points · double-click adds or removes one · E or esc when done" : "";
 }
+// What a lane's value means. A point stores 0..1 *before* the target's curve
+// (osc_map.json "curve"): the player sends min + (max - min) * v^(4^curve). The
+// lane is drawn and edited in what is sent ("shown", 0..1 of the range), so
+// a point at 20% sends 20%, whatever the curve; and every number is written in
+// the target's own units (unitOf).
+const expOf = a => { const t = targetOf(a); return Math.pow(4, +(t && t.curve) || 0); };
+const shownOf = (a, v) => Math.pow(Math.max(0, Math.min(1, v)), expOf(a));
+const storedOf = (a, s) => Math.round(Math.pow(Math.max(0, Math.min(1, s)), 1 / expOf(a)) * 10000) / 10000;
+// A target's value outside its points: osc_map.json "rest" (stored 0..1), or
+// null (the nearest point holds, as before). The player does the same.
+const restOf = a => { const t = targetOf(a); return t && t.rest != null ? +t.rest : null; };
+// units: osc_map.json "unit" says, else from the name and the range
+function unitOf(t){
+  if (!t) return {k: 100, s: "%", d: 0};
+  const lo = +(t.min ?? 0), hi = +(t.max ?? 1), n = (t.name || "").toLowerCase();
+  if (t.unit) return {k: t.unit === "%" && hi - lo <= 1 ? 100 : 1, s: t.unit === "%" ? "%" : " " + t.unit, d: hi - lo <= 1 && t.unit !== "%" ? 2 : 0};
+  if (/hue/.test(n) && hi <= 1) return {k: 360, s: "°", d: 0};
+  if (/scale/.test(n)) return {k: 1, s: "%", d: 0};
+  if (/position|\bpos\b/.test(n)) return {k: 1, s: " px", d: 0};
+  if (/tempo|bpm/.test(n)) return {k: 1, s: " bpm", d: 1};
+  if (lo === 0 && hi === 1) return {k: 100, s: "%", d: 0};
+  return {k: 1, s: "", d: 2};
+}
+function fmtValue(a, v){                         // a stored value, as the target's units
+  const t = targetOf(a);
+  if (!t) return Math.round(v * 100) + "%";
+  const u = unitOf(t);
+  return (nativeOf(a, v) * u.k).toFixed(u.d) + u.s;
+}
+function unitsToShown(a, x){                     // a number in the target's units -> shown 0..1
+  const t = targetOf(a); if (!t) return x / 100;
+  const u = unitOf(t), lo = +(t.min ?? 0), hi = +(t.max ?? 1);
+  return Math.max(0, Math.min(1, (x / u.k - lo) / (hi - lo || 1)));
+}
+const shownToUnits = (a, sh) => { const t = targetOf(a), u = unitOf(t);
+  const lo = +((t || {}).min ?? 0), hi = +((t || {}).max ?? 1);
+  return +((lo + (hi - lo) * sh) * u.k).toFixed(u.d); };
+const songOfBar = bar => { const at = placeOf(bar); return at ? at.g.name : null; };
+
 function nativeOf(a, v){                         // 0..1 -> the target's own units
   const t = targetOf(a);
   if (!t) return null;
@@ -1162,90 +1243,148 @@ function drawAll(sidebar){
   if (pick) requestAnimationFrame(placePick);
 }
 
+// An automation lane. Folded (the default) it is a thin strip under its layer:
+// the curve and a small label. Open (▸) it is tall enough to edit, with its
+// controls in a bar of their own above the curve, never on top of it. The curve
+// is what is sent (see shownOf), in the target's units; the stretches before
+// the first point and after the last are drawn faint (the rest value, or the
+// nearest point holding). In an open lane each segment has a chip in its
+// middle showing its shape: click it to change that segment.
+let openAuto = new Set();
+try { openAuto = new Set(JSON.parse(localStorage.getItem("tl-auto-open") || "[]")); } catch(e){}
+const AUTO = {open: {hdr: 26, h: 74, pad: 9}, folded: {hdr: 15, h: 19, pad: 3}};
+const SHAPE_NAMES = {linear: "straight", in: "ease in", out: "ease out", s: "S-curve", hold: "step"};
+function shapeKey(p){
+  const cv = +p.curve || 0;
+  return p.shape === "hold" ? "hold" : p.shape === "s" ? "s"
+    : Math.abs(cv) < 0.04 ? "linear" : cv > 0 ? "in" : "out";
+}
+function crossesSong(p, next){                     // a ramp from one song into the next
+  if (p.shape === "hold" || Math.abs(next.value - p.value) < 0.005) return false;
+  if (ptBar(next) - ptBar(p) < 1e-6) return false;   // two points on one bar: a jump, not a ramp
+  return songOfBar(ptBar(p)) !== songOfBar(ptBar(next) - 1e-3);
+}
 function autoLane(a, W){
     const lane = document.createElement("div");
-    lane.className = "alane"; lane.dataset.alane = a.id;
-    const H = 86;
+    const isOpen = openAuto.has(a.id), L = isOpen ? AUTO.open : AUTO.folded;
+    const t = targetOf(a);
+    lane.className = "alane" + (isOpen ? " open" : "");
+    lane.dataset.alane = a.id;
+    lane.style.height = (L.hdr + L.h) + "px";
     const head = document.createElement("div"); head.className = "ahead";
-    head.innerHTML = `<select data-target="${a.id}">` +
-      (mapping.targets || []).map(t =>
-        `<option ${t.name===a.target?"selected":""}>${t.name}</option>`).join("") +
-      (!(mapping.targets || []).some(t => t.name === a.target)
-        ? `<option selected>${a.target} (missing)</option>` : "") +
-      `<option value="__resolume__">＋ a Resolume parameter…</option>` +
-      `</select><span class="val" data-val="${a.id}"></span>` +
-      (targetOf(a) ? `<button class="tool" data-range="${a.id}" title="what 0% and 100% of this lane mean, in the target's own units">` +
-        `${+(+(targetOf(a).min ?? 0)).toFixed(2)}…${+(+(targetOf(a).max ?? 1)).toFixed(2)}</button>` : "") +
-      `<button class="tool" data-shape="${a.id}" title="draw a shape: sine, saw, square, random…">∿</button>` +
-      `<button data-rmlane="${a.id}" title="remove this lane">✕</button>`;
+    const name = esc(a.target) + (t ? "" : " (missing)");
+    const rest = restOf(a);
+    head.innerHTML =
+      `<button class="afold" data-afold="${a.id}" title="${isOpen ? "fold the lane" : "open the lane to edit it"}">${isOpen ? "▾" : "▸"}</button>` +
+      (isOpen
+        ? `<button class="tbtn" data-retarget="${a.id}" title="what this lane drives: choose another">${name} ▾</button>` +
+          `<span class="val" data-val="${a.id}"></span>` +
+          `<button class="tool" data-gesture="${a.id}" title="build, snap, dip, breathe or hold, at the playhead">✦ gesture</button>` +
+          `<button class="tool" data-shape="${a.id}" title="draw a repeating shape: sine, saw, square, random…">∿</button>` +
+          (t ? `<button class="tool" data-range="${a.id}" title="what 0% and 100% of this lane send, in the target's own units">` +
+            `${shownToUnits(a, 0)}…${shownToUnits(a, 1)}${unitOf(t).s}</button>` +
+            `<button class="tool" data-rest="${a.id}" title="its value before the first point and after the last">` +
+            `rest ${rest == null ? "holds" : fmtValue(a, rest)}</button>` : "") +
+          `<button data-rmlane="${a.id}" title="remove this lane">✕</button>`
+        : `<span class="aname" data-afold="${a.id}">${name}</span><span class="val" data-val="${a.id}"></span>`);
     lane.appendChild(head);
 
+    const H = L.h, P = L.pad;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("width", W); svg.setAttribute("height", H);
-    const y = v => APAD + (1 - v) * (H - 2 * APAD);
-    // guides at 0, 50, 100%
-    [0, 0.5, 1].forEach(v => {
-      const g = document.createElementNS(svg.namespaceURI, "line");
-      g.setAttribute("x1", 0); g.setAttribute("x2", W);
-      g.setAttribute("y1", y(v)); g.setAttribute("y2", y(v));
-      g.setAttribute("stroke", v === 0.5 ? "#23262d" : "#2a2e37");
-      g.setAttribute("stroke-dasharray", v === 0.5 ? "3 5" : "");
-      svg.appendChild(g);
+    svg.style.top = L.hdr + "px";
+    const ns = svg.namespaceURI;
+    const y = v => P + (1 - shownOf(a, v)) * (H - 2 * P);          // a stored value -> px
+    const mk = (tag, attrs) => { const e = document.createElementNS(ns, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+    if (isOpen) [0, 0.5, 1].forEach(sh => {
+      const yy = P + (1 - sh) * (H - 2 * P);
+      mk("line", {x1: 0, x2: W, y1: yy, y2: yy, stroke: sh === 0.5 ? "#23262d" : "#2a2e37",
+                  "stroke-dasharray": sh === 0.5 ? "3 5" : ""});
     });
     const pts = sortedPts(a);
     if (pts.length){
-      let d = `M0,${y(pts[0].value)} L${barToX(ptBar(pts[0]))},${y(pts[0].value)}`;
-      for (let i = 0; i < pts.length; i++){
-        const x = barToX(ptBar(pts[i])), v = pts[i].value;
-        const next = pts[i+1];
-        if (next){
-          const nx = barToX(ptBar(next));
-          const sh = pts[i].shape, cv = +pts[i].curve || 0;
-          if (sh === "hold") d += ` L${nx},${y(v)} L${nx},${y(next.value)}`;
-          else if (sh === "s" || cv){
-            const n = Math.max(8, Math.min(64, Math.round((nx - x) / 3)));
-            for (let k = 1; k <= n; k++){
-              const t = k / n;
-              d += ` L${x + (nx - x) * t},${y(v + (next.value - v) * bend(t, sh, cv))}`;
-            }
-          } else d += ` L${nx},${y(next.value)}`;
-        } else {
-          d += ` L${W},${y(v)}`;
+      const x0 = barToX(ptBar(pts[0])), xN = barToX(ptBar(pts[pts.length - 1]));
+      const vN = pts[pts.length - 1].value;
+      // outside the points: faint, at the rest value or the nearest point
+      const before = rest ?? pts[0].value, after = rest ?? vN;
+      mk("path", {d: `M0,${y(before)} L${x0},${y(before)}` + (rest != null ? ` L${x0},${y(pts[0].value)}` : ""),
+                  fill: "none", stroke: "var(--auto)", "stroke-width": 1.2, "stroke-dasharray": "3 4", opacity: .45});
+      mk("path", {d: `M${xN},${y(vN)}` + (rest != null ? ` L${xN},${y(after)}` : "") + ` L${W},${y(after)}`,
+                  fill: "none", stroke: "var(--auto)", "stroke-width": 1.2, "stroke-dasharray": "3 4", opacity: .45});
+      let d = `M${x0},${y(pts[0].value)}`;
+      const warn = [];
+      for (let i = 0; i < pts.length - 1; i++){
+        const p = pts[i], next = pts[i + 1];
+        const x = barToX(ptBar(p)), nx = barToX(ptBar(next));
+        const sh = p.shape, cv = +p.curve || 0;
+        if (sh === "hold") d += ` L${nx},${y(p.value)} L${nx},${y(next.value)}`;
+        else {
+          const n = Math.max(2, Math.min(64, Math.round((nx - x) / 3)));
+          for (let k = 1; k <= n; k++){
+            const tt = k / n;
+            d += ` L${x + (nx - x) * tt},${y(p.value + (next.value - p.value) * bend(tt, sh, cv))}`;
+          }
         }
+        if (crossesSong(p, next)) warn.push([p, next, x, nx]);
       }
-      const fill = document.createElementNS(svg.namespaceURI, "path");
-      fill.setAttribute("d", d + ` L${W},${H} L0,${H} Z`);
-      fill.setAttribute("fill", "rgba(111,211,224,.08)");
-      svg.appendChild(fill);
-      const path = document.createElementNS(svg.namespaceURI, "path");
-      path.setAttribute("d", d); path.setAttribute("fill", "none");
-      path.setAttribute("stroke", "var(--auto)"); path.setAttribute("stroke-width", "1.8");
-      svg.appendChild(path);
+      mk("path", {d: d + ` L${xN},${H} L${x0},${H} Z`, fill: "rgba(111,211,224,.08)"});
+      mk("path", {d, fill: "none", stroke: "var(--auto)", "stroke-width": isOpen ? 1.8 : 1.4});
+      // ramps that run on into the next song: amber, so a missing closing point shows
+      warn.forEach(([p, next, x, nx]) => {
+        let wd = `M${x},${y(p.value)}`;
+        const n = Math.max(2, Math.min(64, Math.round((nx - x) / 3)));
+        for (let k = 1; k <= n; k++){ const tt = k / n;
+          wd += ` L${x + (nx - x) * tt},${y(p.value + (next.value - p.value) * bend(tt, p.shape, +p.curve || 0))}`; }
+        mk("path", {d: wd, fill: "none", stroke: "var(--warn)", "stroke-width": isOpen ? 2 : 1.6});
+      });
+      // the segment chips: each segment's shape, in its middle; click to change it
+      if (isOpen) for (let i = 0; i < pts.length - 1; i++){
+        const p = pts[i], next = pts[i + 1];
+        const x = barToX(ptBar(p)), nx = barToX(ptBar(next));
+        if (nx - x < 30) continue;
+        const cx = (x + nx) / 2, cy = H - 9, w = 22, h = 13;
+        const bad = crossesSong(p, next);
+        const g = document.createElementNS(ns, "g");
+        g.setAttribute("class", "seg" + (bad ? " warn" : "")); g.dataset.seg = p.id; g.dataset.alane = a.id;
+        const tip = `${SHAPE_NAMES[shapeKey(p)]} — click to change` +
+                    (bad ? `\nthis ramp runs on into ${songOfBar(ptBar(next) - 1e-3)}: add a point where ${songOfBar(ptBar(p))} ends to keep it in the song` : "");
+        const ttl = document.createElementNS(ns, "title"); ttl.textContent = tip; g.appendChild(ttl);
+        const r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", cx - w / 2); r.setAttribute("y", cy - h / 2); r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("rx", 3); g.appendChild(r);
+        let gd = "";
+        for (let k = 0; k <= 10; k++){
+          const tt = k / 10;
+          const f = p.shape === "hold" ? (tt < 1 ? 0 : 1) : bend(tt, p.shape, +p.curve || 0);
+          gd += `${k ? "L" : "M"}${cx - 7 + 14 * tt},${cy + 4 - 8 * f}`;
+        }
+        if (p.shape === "hold") gd = `M${cx - 7},${cy + 4} L${cx + 7},${cy + 4} L${cx + 7},${cy - 4}`;
+        const gp = document.createElementNS(ns, "path"); gp.setAttribute("d", gd); g.appendChild(gp);
+        svg.appendChild(g);
+      }
     }
     (a.points || []).forEach(p => {
       const b = ptBar(p);
       if (b === null) return;
-      const c = document.createElementNS(svg.namespaceURI, "circle");
-      c.setAttribute("cx", barToX(b)); c.setAttribute("cy", y(p.value));
-      c.setAttribute("r", selPts.has(p.id) ? 6 : 4.5);
-      c.setAttribute("fill", selPts.has(p.id) ? "#fff" : "var(--auto)");
-      c.setAttribute("stroke", "#15161a"); c.setAttribute("stroke-width", "1.5");
-      c.setAttribute("class", "apt");
+      const c = mk("circle", {cx: barToX(b), cy: y(p.value), r: selPts.has(p.id) ? (isOpen ? 6 : 4) : (isOpen ? 4.5 : 2.6),
+                              fill: selPts.has(p.id) ? "#fff" : "var(--auto)", stroke: "#15161a", "stroke-width": isOpen ? 1.5 : 1,
+                              class: "apt"});
       c.dataset.pt = p.id; c.dataset.alane = a.id;
-      svg.appendChild(c);
     });
     if (drag && drag.kind === "pencil" && drag.lane === a.id && drag.samples.length > 1){
-      const pen = document.createElementNS(svg.namespaceURI, "path");
-      pen.setAttribute("d", drag.samples.map(([b, v], i) => `${i ? "L" : "M"}${barToX(b)},${y(v)}`).join(" "));
-      pen.setAttribute("fill", "none"); pen.setAttribute("stroke", "#fff");
-      pen.setAttribute("stroke-width", "1.5"); pen.setAttribute("stroke-dasharray", "4 3");
-      svg.appendChild(pen);
+      mk("path", {d: drag.samples.map(([b, sh], i) => `${i ? "L" : "M"}${barToX(b)},${P + (1 - sh) * (H - 2 * P)}`).join(" "),
+                  fill: "none", stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "4 3"});
     }
-    lane.title = "double-click: add a point · alt-drag a line: bend it · ⌘-drag: draw";
+    lane.title = isOpen ? "double-click: add a point · alt-drag a line: bend it · ⌘-drag: draw · click a chip: its shape"
+                        : "double-click: add a point · ▸ opens the lane";
     lane.appendChild(svg);
-    autoRows.push({a, el: lane, H});
+    autoRows.push({a, el: lane, H, top: L.hdr, pad: P});
     return lane;
 }
+// From the timeline's y to a lane's shown value (0..1 of what is sent), and back.
+const rowS = (row, yy) => Math.max(0, Math.min(1, 1 - (yy - row.el.offsetTop - row.top - row.pad) / (row.H - 2 * row.pad)));
+const rowY = (row, sh) => row.el.offsetTop + row.top + row.pad + (1 - sh) * (row.H - 2 * row.pad);
 
 // fold a lane open to see what each cue is; alt-click folds every lane
 el("tl").addEventListener("click", e => {
@@ -1259,15 +1398,20 @@ el("tl").addEventListener("click", e => {
 });
 
 // lane header controls (they are rebuilt on every draw, so delegate)
-el("tl").addEventListener("change", e => {
-  const id = e.target.dataset && e.target.dataset.target;
-  if (!id) return;
-  const a = cues.automation.find(a => a.id === id);
-  if (!a) return;
-  if (e.target.value === "__resolume__"){ e.target.value = a.target; openTargetPicker(e.target, a); return; }
-  mark(); a.target = e.target.value.replace(/ \(missing\)$/, ""); draw(); save();
-});
 el("tl").addEventListener("click", e => {
+  const fo = e.target.closest("[data-afold]");
+  if (fo){
+    const id = fo.dataset.afold;
+    openAuto.has(id) ? openAuto.delete(id) : openAuto.add(id);
+    try { localStorage.setItem("tl-auto-open", JSON.stringify([...openAuto])); } catch(err){}
+    draw(); return;
+  }
+  const rt = e.target.closest("[data-retarget]");
+  if (rt){ const a = cues.automation.find(x => x.id === rt.dataset.retarget); if (a) openTargetPicker(rt, a); return; }
+  const gs = e.target.closest("[data-gesture]");
+  if (gs){ const a = cues.automation.find(x => x.id === gs.dataset.gesture); if (a) openGesture(gs, a); return; }
+  const rs = e.target.closest("[data-rest]");
+  if (rs){ const a = cues.automation.find(x => x.id === rs.dataset.rest); if (a) editRest(a); return; }
   const ad = e.target.closest("[data-addauto]");
   if (ad){ openTargetPicker(ad, null, ad.dataset.addauto); return; }
   const rg = e.target.dataset && e.target.dataset.range;
@@ -1335,7 +1479,9 @@ function drawSidebar(){
   el("pt-editor").hidden = !pts.length;
   if (pts.length){
     el("pt-count").textContent = pts.length + (pts.length === 1 ? " point" : " points");
-    el("pt-value").value = pts.length === 1 ? pts[0].p.value.toFixed(2) : "";
+    const u = unitOf(targetOf(pts[0].a));
+    el("pt-value").value = pts.length === 1 ? shownToUnits(pts[0].a, shownOf(pts[0].a, pts[0].p.value)) : "";
+    el("pt-unit").textContent = u.s.trim() || "";
     const q = pts[0].p, cv = +q.curve || 0;
     el("pt-shape").value = q.shape === "hold" ? "hold" : q.shape === "s" ? "s"
       : Math.abs(cv) < 0.04 ? "linear" : Math.abs(Math.abs(cv) - 0.6) < 0.01 ? (cv > 0 ? "in" : "out") : "custom";
@@ -1479,8 +1625,7 @@ function addCue(lane, bar){
 function addPoint(laneEl, x, y){
   const row = autoRows.find(r => r.el === laneEl);
   if (!row) return;
-  const v = Math.max(0, Math.min(1, 1 - (y - laneEl.offsetTop - APAD) / (row.H - 2 * APAD)));
-  const p = {id:newId(), song:"", section:"", offset_bars:0, value:Math.round(v * 100) / 100};
+  const p = {id:newId(), song:"", section:"", offset_bars:0, value: storedOf(row.a, Math.round(rowS(row, y) * 100) / 100)};
   anchorPt(p, snapPtBar(xToBar(x)));
   if (!p.section) return;
   mark();
@@ -1587,6 +1732,8 @@ el("tl").addEventListener("pointerdown", e => {
   const add = e.shiftKey || e.metaKey;
   if (e.target.closest(".ahead") || e.target.closest(".agroup") || e.target.closest(".fold") ||
       e.target.closest(".addauto")) return;                                            // lane controls
+  const segEl = e.target.closest(".seg");
+  if (segEl){ openSegMenu(segEl); return; }
   const envBtn = e.target.closest("[data-env]");
   if (envBtn){ toggleEnv(byId(envBtn.dataset.env)); return; }
   if (e.target.closest(".pickbtn")){ const c = byId(e.target.dataset.pick); if (c) openPick(c); return; }
@@ -1637,9 +1784,9 @@ el("tl").addEventListener("pointerdown", e => {
     else if (!selPts.has(id)) selPts = new Set([id]);
     if (!add) selSet.clear();
     const row = autoRows.find(r => r.a.id === ptEl.dataset.alane);
-    drag = {kind:"points", pending:true, x0:x, y0:y, H: row ? row.H : 86,
+    drag = {kind:"points", pending:true, x0:x, y0:y, span: row ? row.H - 2 * row.pad : 68,
             start: allPoints().filter(q => selPts.has(q.p.id))
-                              .map(q => ({p:q.p, bar:ptBar(q.p), value:q.p.value}))};
+                              .map(q => ({p:q.p, a:q.a, bar:ptBar(q.p), sh:shownOf(q.a, q.p.value)}))};
     draw();
     try { el("tl").setPointerCapture(e.pointerId); } catch (err) {}
     return;
@@ -1749,11 +1896,11 @@ el("tl").addEventListener("pointermove", e => {
     selSet = new Set([...marquee.base, ...hit]);
     primary = byId(hit[hit.length - 1]) || primary;
     const hitPts = [];
-    autoRows.forEach(({a, el: lane, H}) => {
-      const t = lane.offsetTop;
+    autoRows.forEach(row => {
+      const a = row.a;
       (a.points || []).forEach(p => {
         const b = ptBar(p); if (b === null) return;
-        const py = t + APAD + (1 - p.value) * (H - 2 * APAD);
+        const py = rowY(row, shownOf(a, p.value));
         if (b >= bar0 && b <= bar1 && py >= top && py <= bottom) hitPts.push(p.id);
       });
     });
@@ -1772,14 +1919,14 @@ el("tl").addEventListener("pointermove", e => {
   if (drag.kind === "points"){
     const fine = e.shiftKey;                        // shift: value only, a fifth as fast
     const dBar = fine ? 0 : xToBar(x) - xToBar(drag.x0);
-    const dVal = -(y - drag.y0) / (drag.H - 2 * APAD) * (fine ? 0.2 : 1);
-    drag.start.forEach(({p, bar, value}) => {
+    const dVal = -(y - drag.y0) / drag.span * (fine ? 0.2 : 1);
+    drag.start.forEach(({p, a, bar, sh}) => {
       if (bar !== null) anchorPt(p, Math.max(1, snapPtBar(bar + dBar)));
-      p.value = Math.round(Math.max(0, Math.min(1, value + dVal)) * 1000) / 1000;
+      p.value = storedOf(a, Math.round(Math.max(0, Math.min(1, sh + dVal)) * 1000) / 1000);
     });
     draw(); save();
     const q = drag.start[0];
-    if (q){ const a = cues.automation.find(l => (l.points || []).includes(q.p)); readout(e, a, q.p.value); }
+    if (q) readout(e, q.a, q.p.value);
     return;
   }
 
@@ -1799,7 +1946,7 @@ el("tl").addEventListener("pointermove", e => {
     penSample(x, y);
     draw();
     const last = drag.samples[drag.samples.length - 1];
-    if (last) readout(e, drag.a, last[1]);
+    if (last) readout(e, drag.a, storedOf(drag.a, last[1]));
     return;
   }
 
@@ -1879,15 +2026,12 @@ function readoutText(e, text){
   r.style.left = e.clientX + 14 + "px"; r.style.top = e.clientY - 26 + "px";
 }
 function readout(e, a, v){
-  const n = a ? nativeOf(a, v) : null;
-  const t = a ? targetOf(a) : null;
-  const unit = t && (+t.max - +t.min !== 1 || +t.min !== 0) && n !== null ? `  → ${+n.toFixed(3)}` : "";
-  readoutText(e, `${Math.round(v * 100)}%${unit}`);
+  readoutText(e, a ? fmtValue(a, v) : `${Math.round(v * 100)}%`);
 }
 function penSample(x, y){
   // look the lane up each time: every draw() replaces its element
   const row = autoRows.find(r => r.a.id === drag.lane) || drag.row;
-  const v = Math.max(0, Math.min(1, 1 - (y - row.el.offsetTop - APAD) / (row.H - 2 * APAD)));
+  const v = rowS(row, y);
   const b = Math.max(1, xToBar(x));
   const last = drag.samples[drag.samples.length - 1];
   if (!last || Math.abs(barToX(b) - barToX(last[0])) >= 2) drag.samples.push([b, v]);
@@ -1908,13 +2052,13 @@ function commitPencil(d){
   // the stroke may go either way; keep it in time order, one value per spot
   const s = d.samples.slice().sort((p, q) => p[0] - q[0]);
   if (s.length < 2){ undo.pop(); return; }
-  const H = (autoRows.find(r => r.a.id === d.lane) || d.row).H - 2 * APAD;
+  const H = (autoRows.find(r => r.a.id === d.lane) || d.row).H;
   const px = simplify(s.map(([b, v]) => [barToX(b), v * H]), 2.5);
   const b0 = s[0][0], b1 = s[s.length - 1][0];
   d.a.points = (d.a.points || []).filter(p => { const b = ptBar(p); return b === null || b < b0 || b > b1; });
   const made = [];
   px.forEach(([xx, vv]) => {
-    const p = {id: newId(), song: "", section: "", offset_bars: 0, value: Math.round(vv / H * 1000) / 1000};
+    const p = {id: newId(), song: "", section: "", offset_bars: 0, value: storedOf(d.a, Math.round(vv / H * 1000) / 1000)};
     anchorPt(p, xToBar(xx));
     if (p.section){ d.a.points.push(p); made.push(p.id); }
   });
@@ -1984,7 +2128,7 @@ el("sh-apply").onclick = () => {
   a.points = (a.points || []).filter(p => { const b = ptBar(p); return b === null || b < F || b > T; });
   const made = [];
   out.forEach(o => {
-    const p = {id: newId(), song: "", section: "", offset_bars: 0, value: Math.round(o.value * 1000) / 1000};
+    const p = {id: newId(), song: "", section: "", offset_bars: 0, value: storedOf(a, Math.round(o.value * 1000) / 1000)};
     if (o.shape) p.shape = o.shape;
     if (o.curve) p.curve = Math.round(o.curve * 100) / 100;
     anchorPt(p, o.bar);
@@ -1994,6 +2138,167 @@ el("sh-apply").onclick = () => {
   el("shape").hidden = true;
   draw(); save();
 };
+
+// a segment's shape: the chip in its middle (an open lane). The shape belongs
+// to the point the segment starts from, as it always has; the chip just makes
+// that visible, and clicking it changes the right point.
+let segFor = null;
+function openSegMenu(chip){
+  const a = cues.automation.find(x => x.id === chip.dataset.alane);
+  const p = a && (a.points || []).find(q => q.id === chip.dataset.seg);
+  if (!p) return;
+  segFor = {a, p};
+  const pts = sortedPts(a), next = pts[pts.indexOf(p) + 1];
+  const cur = shapeKey(p);
+  // the same little curve the chips draw
+  const icon = k => {
+    const [sh, cv] = {linear: [null, 0], in: [null, 0.6], out: [null, -0.6], s: ["s", 0.5], hold: ["hold", 0]}[k];
+    let d = "";
+    if (sh === "hold") d = "M1,11 L15,11 L15,3";
+    else for (let i = 0; i <= 10; i++){ const t = i / 10; d += `${i ? "L" : "M"}${1 + 14 * t},${11 - 8 * bend(t, sh, cv)}`; }
+    return `<svg width="16" height="14" style="vertical-align:-2px;margin-right:6px"><path d="${d}" fill="none" stroke="var(--auto)" stroke-width="1.5"/></svg>`;
+  };
+  el("seg-list").innerHTML = ["linear", "in", "out", "s", "hold"].map(k =>
+    `<div class="it ${k === cur ? "hi" : ""}" data-segshape="${k}"><span>${icon(k)} ${SHAPE_NAMES[k]}</span>` +
+    `<small>${{linear: "a steady ramp", in: "slow, then fast — into a drop", out: "fast, then slow — after a hit",
+              s: "eases both ends", hold: "stays, then jumps at the next point"}[k]}</small></div>`).join("") +
+    (next && crossesSong(p, next)
+      ? `<div class="it" data-segclose="1"><span>⏹ close it in ${esc(songOfBar(ptBar(p)))}</span>` +
+        `<small>a point where the song ends, so the ramp stops there</small></div>` : "");
+  el("seg-note").textContent = next ? `bar ${(+ptBar(p).toFixed(2))} → ${(+ptBar(next).toFixed(2))} · ${fmtValue(a, p.value)} → ${fmtValue(a, next.value)}` : "";
+  const P = el("segmenu"), r = chip.getBoundingClientRect();
+  P.hidden = false;
+  P.style.left = Math.min(r.left - 40, innerWidth - P.offsetWidth - 8) + "px";
+  P.style.top = Math.min(r.bottom + 6, innerHeight - P.offsetHeight - 8) + "px";
+}
+el("seg-list").addEventListener("pointerdown", e => {
+  const d = e.target.closest(".it"); if (!d || !segFor) return;
+  e.preventDefault();
+  const {a, p} = segFor;
+  mark();
+  if (d.dataset.segclose){
+    // a point at the end of this song, holding the value the ramp has reached there
+    const at = placeOf(ptBar(p));
+    const end = at.g.sections[at.g.sections.length - 1];
+    const endBar = end.bar + end.bars - 1 / 16;
+    const q = {id: newId(), song: "", section: "", offset_bars: 0, value: Math.round(valueAt(a, endBar) * 10000) / 10000};
+    anchorPt(q, endBar);
+    a.points.push(q);
+    // the old ramp keeps its shape up to there; from there on it holds into the next point
+    q.shape = "hold";
+  } else {
+    const preset = {linear: [null, 0], in: [null, 0.6], out: [null, -0.6], s: ["s", 0.5], hold: ["hold", 0]}[d.dataset.segshape];
+    if (preset[0]) p.shape = preset[0]; else delete p.shape;
+    if (preset[1]) p.curve = preset[1]; else delete p.curve;
+  }
+  el("segmenu").hidden = true;
+  draw(); save();
+});
+
+// ✦ — a gesture at the playhead: the moves a show is made of, in one go. Each
+// replaces the points in its own stretch and leaves the rest of the lane alone;
+// values are typed in the target's own units.
+let gsLane = null;
+const GS = {
+  build: {label: "To", len: true, note: "from the value it has, easing in to this at the bar, then holding"},
+  snap: {label: "To", len: false, note: "a step at the bar: the value it has right up to it, then this"},
+  dip: {label: "Down to", len: true, note: "from the bar: down to this, held, and back up by the end"},
+  breathe: {label: "Swell to", len: true, note: "swelling to this and back, every 4 bars, over the stretch"},
+  hold: {label: "Hold at", len: false, note: "this value from the bar to the end of the song"},
+};
+function gsAt(){
+  const a = gsLane; if (!a) return 1;
+  const mine = (a.points || []).filter(p => selPts.has(p.id)).map(ptBar).filter(b => b !== null);
+  return mine.length ? Math.max(...mine) : Math.max(1, snapPtBar(lastBar ?? 1));
+}
+function gsRefresh(){
+  const k = el("gs-kind").value, g = GS[k];
+  el("gs-vlabel").textContent = g.label;
+  el("gs-len-row").style.display = g.len ? "" : "none";
+  el("gs-note").textContent = g.note;
+}
+function openGesture(btn, a){
+  gsLane = a;
+  el("gs-title").textContent = `Gesture · ${a.target}`;
+  const at = gsAt();
+  el("gs-at").value = +at.toFixed(2);
+  const now = valueAt(a, at);
+  el("gs-value").value = now == null ? shownToUnits(a, 1) : shownToUnits(a, shownOf(a, now));
+  el("gs-unit").textContent = unitOf(targetOf(a)).s.trim();
+  gsRefresh();
+  const P = el("gesture"), r = btn.getBoundingClientRect();
+  P.hidden = false;
+  P.style.left = Math.min(r.left, innerWidth - P.offsetWidth - 8) + "px";
+  P.style.top = Math.min(r.bottom + 6, innerHeight - P.offsetHeight - 8) + "px";
+  el("gs-kind").focus();
+}
+el("gs-kind").addEventListener("change", gsRefresh);
+el("gs-cancel").onclick = () => { el("gesture").hidden = true; };
+el("gs-apply").onclick = () => {
+  const a = gsLane; if (!a) return;
+  const k = el("gs-kind").value;
+  const A = +el("gs-at").value, Lb = Math.max(1, +el("gs-len").value || 8);
+  if (!(A >= 1)){ el("gs-note").textContent = "a bar to do it at"; return; }
+  const to = storedOf(a, unitsToShown(a, +el("gs-value").value));
+  const cur = valueAt(a, A) ?? to;
+  const eps = 1 / 16;
+  let from = A, till = A, made = [];
+  const P = (bar, value, shape, curve) => made.push({bar, value, shape, curve});
+  if (k === "build"){ from = Math.max(1, A - Lb); till = A;
+    P(from, valueAt(a, from) ?? cur, null, 0.6); P(A, to, "hold"); }
+  else if (k === "snap"){ from = A - eps; till = A;
+    P(A - eps, valueAt(a, A - eps) ?? cur, "hold"); P(A, to, "hold"); }
+  else if (k === "dip"){ from = A; till = A + Lb;
+    const back = valueAt(a, A + Lb) ?? cur;
+    P(A, cur, null, -0.6); P(A + Lb * 0.25, to, "hold"); P(A + Lb * 0.75, to, null, 0.6); P(A + Lb, back, "hold"); }
+  else if (k === "breathe"){ from = A; till = A + Lb;
+    for (let b = A; b < A + Lb - 1e-6; b += 4){ P(b, cur, "s", 0.5); if (b + 2 <= A + Lb) P(b + 2, to, "s", 0.5); }
+    P(A + Lb, cur, "hold"); }
+  else if (k === "hold"){ const at = placeOf(A); if (!at){ return; }
+    const end = at.g.sections[at.g.sections.length - 1];
+    from = A; till = end.bar + end.bars - eps;
+    P(A, to, "hold"); P(till, to, "hold");
+    // and the next song starts where the lane was before, not at this value
+    const nextStart = end.bar + end.bars, was = valueAt(a, nextStart);
+    if (was != null && placeOf(nextStart)){
+      // carrying on as the stretch it lands in did: a step stays a step, a ramp a ramp
+      const prev = sortedPts(a).filter(p => ptBar(p) <= nextStart).pop();
+      till = nextStart; P(nextStart, was, prev?.shape, prev ? +prev.curve || 0 : 0); } }
+  mark();
+  a.points = (a.points || []).filter(p => { const b = ptBar(p); return b === null || b < from - 1e-6 || b > till + 1e-6; });
+  const ids = [];
+  made.forEach(o => {
+    const p = {id: newId(), song: "", section: "", offset_bars: 0, value: Math.round(o.value * 10000) / 10000};
+    if (o.shape) p.shape = o.shape;
+    if (o.curve) p.curve = o.curve;
+    anchorPt(p, o.bar);
+    if (p.section){ a.points.push(p); ids.push(p.id); }
+  });
+  selPts = new Set(ids); selSet.clear();
+  openAuto.add(a.id);
+  el("gesture").hidden = true;
+  draw(); save();
+};
+
+// a target's rest value: what it sends before its first point and after its
+// last, in its own units; empty: the nearest point holds (as before)
+async function editRest(a){
+  const t = targetOf(a); if (!t) return;
+  const now = restOf(a);
+  const got = prompt(`${t.name}\nIts value before the first point and after the last, in ${unitOf(t).s.trim() || "its units"}.\n` +
+                     `Leave it empty and the nearest point holds instead.`,
+                     now == null ? "" : String(shownToUnits(a, shownOf(a, now))));
+  if (got === null) return;
+  const rest = got.trim() === "" ? null : storedOf(a, unitsToShown(a, +got));
+  if (got.trim() !== "" && !isFinite(+got)){ alert("A number, or nothing"); return; }
+  try {
+    const r = await fetch("/targets/range", {method: "POST", headers: {"Content-Type": "application/json"},
+                                             body: JSON.stringify({name: t.name, rest})});
+    if (!r.ok) throw new Error((await r.json()).error);
+    mapping = await (await fetch("osc_map.json", {cache: "no-store"})).json();
+    draw();
+  } catch(e){ el("save").textContent = "rest: " + e.message; }
+}
 
 // ＋ a Resolume parameter: any range parameter in the open composition
 let tpFor = null, tpParams = [], tpHi = 0, tpGroup = null;
@@ -2083,8 +2388,10 @@ el("tp-list").addEventListener("pointerdown", e => {
   e.preventDefault(); chooseTarget(tpFiltered()[+d.dataset.i]);
 });
 document.addEventListener("pointerdown", e => {
-  if (!e.target.closest("#tpick") && !e.target.closest("[data-target]") && !e.target.closest("[data-addauto]")) el("tpick").hidden = true;
+  if (!e.target.closest("#tpick") && !e.target.closest("[data-retarget]") && !e.target.closest("[data-addauto]")) el("tpick").hidden = true;
   if (!e.target.closest("#shape") && !e.target.closest("[data-shape]")) el("shape").hidden = true;
+  if (!e.target.closest("#gesture") && !e.target.closest("[data-gesture]")) el("gesture").hidden = true;
+  if (!e.target.closest("#segmenu") && !e.target.closest(".seg")) el("segmenu").hidden = true;
 }, true);
 el("tl").addEventListener("pointerup", endDrag);
 el("tl").addEventListener("pointercancel", endDrag);
@@ -2255,8 +2562,8 @@ bind("c-offset", (c,v) => c.offset_bars = Math.round(+v));
 el("del").onclick = removeSelected;
 el("pt-value").addEventListener("change", () => {
   const pts = allPoints().filter(x => selPts.has(x.p.id)); if (!pts.length) return;
-  mark(); const v = Math.max(0, Math.min(1, +el("pt-value").value));
-  pts.forEach(x => x.p.value = v); draw(); save();
+  mark(); const x0 = +el("pt-value").value;
+  pts.forEach(x => x.p.value = storedOf(x.a, unitsToShown(x.a, x0))); draw(); save();
 });
 el("pt-shape").addEventListener("change", () => {
   const pts = allPoints().filter(x => selPts.has(x.p.id)); if (!pts.length) return;
@@ -2901,7 +3208,7 @@ function tick(){
     const v = live && liveState.values && a.id in liveState.values ? liveState.values[a.id]
                                                                    : valueAt(a, bar);
     const tag = document.querySelector(`[data-val="${a.id}"]`);
-    if (tag) tag.textContent = v === null || v === undefined ? "" : Math.round(v * 100) + "%";
+    if (tag) tag.textContent = v === null || v === undefined ? "" : fmtValue(a, v);
   });
   // flash what the player just fired
   if (live && liveState.recent){

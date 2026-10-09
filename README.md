@@ -326,7 +326,7 @@ Points are anchored to sections in bars, so a build-up stretches with its
 section when the music changes.
 
 Targets live in `osc_map.json` under `targets` — address, min, max, curve, and
-optionally host and port — the same rows as Ableton's OSC Send device, but in
+optionally rest (the value outside a lane's points), host and port — the same rows as Ableton's OSC Send device, but in
 one file that travels with the project. The ones there now are placeholders.
 
 `cue_player.py` plays the curves along with the cues, sending a value only when
