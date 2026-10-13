@@ -623,7 +623,7 @@ function snapBar(bar){
 }
 // ♪ on: within a few pixels of where the music changes (a part the analysis
 // found, or a section from Live), land exactly there instead of on the grid
-let analysis = null, snapMusic = false;
+let analysis = null, analysisFor = null, snapMusic = false;
 try { snapMusic = localStorage.getItem("snap-music") === "1"; } catch(e){}
 function musicMarks(){
   const out = [];
@@ -1209,7 +1209,9 @@ let laneRows = [];
 // made every zoom step slow; scrolling near the edge of what's built builds more.
 let drawn = {b0: -Infinity, b1: Infinity}, viewLeftNext = null;
 function visRange(){
-  const view = el("scroll"), w = view.clientWidth || 1200;
+  // never narrower than this: a page opened in a hidden or still-opening frame
+  // measures a view a few pixels wide
+  const view = el("scroll"), w = Math.max(view.clientWidth, 600);
   const left = viewLeftNext ?? view.scrollLeft;
   return {b0: xToBar(left - w), b1: xToBar(left + 2 * w)};
 }
@@ -1224,6 +1226,15 @@ el("scroll").addEventListener("scroll", () => {
     requestAnimationFrame(() => { rangeReq = false; draw(false); });
   }
 });
+// the view changing size (a window resized, a hidden tab shown): build what is
+// now in view
+new ResizeObserver(() => {
+  if (!show) return;
+  const view = el("scroll");
+  const l = xToBar(view.scrollLeft), r = xToBar(view.scrollLeft + view.clientWidth);
+  if (l < drawn.b0 || r > drawn.b1) draw(false);
+  drawWave();
+}).observe(el("scroll"));
 // A redraw empties the timeline first: for that moment it is only as tall as
 // the view, and the browser pulls the vertical scroll back to the top. Hold
 // its height and put the scroll back, so a click low on the lanes stays there.
@@ -1560,6 +1571,11 @@ async function loadAnalysis(){
     const r = await fetch("analysis.json", {cache: "no-store"});
     analysis = r.ok ? await r.json() : null;
     if (analysis && (!Array.isArray(analysis.energy) || !Array.isArray(analysis.marks))) analysis = null;
+    // one analysis for the show folder: made for another bounce (another project's),
+    // it would put the music in the wrong place
+    const bounce = (cues.audio || {}).file;
+    analysisFor = analysis && bounce && analysis.audio && analysis.audio !== bounce ? analysis.audio : null;
+    if (analysisFor) analysis = null;
   } catch(e){ analysis = null; }
 }
 const sectionBars = () => new Set(show.songs.flatMap(g => g.sections.map(s => Math.round(s.bar))));
@@ -1611,8 +1627,9 @@ function energyRow(){
 function drawMusic(){
   const note = el("music-note"), list = el("music-marks");
   if (!analysis){
-    note.textContent = "The music hasn't been analysed yet. Listen again reads the bounce (about a minute) " +
-                       "and draws what it does under the ruler.";
+    note.textContent = (analysisFor ? `The analysis is of another bounce (${analysisFor}), not this one. `
+                                    : "The music hasn't been analysed yet. ") +
+                       "Listen again reads the bounce (about a minute) and draws what it does under the ruler.";
     list.innerHTML = ""; el("music-copy").hidden = true;
     return;
   }
