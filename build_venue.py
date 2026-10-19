@@ -474,7 +474,10 @@ def build_par(coll, name, f, rig_data, profile, body_mat):
     rig.rotation_euler = aim_euler(rig.location.x, rig.location.y,
                                    f["aim_deg"] if f else 0.0,
                                    f["tilt_deg"] if f else PAR_TILT)
-    dmx_props(rig, f["address"] if f else 1, rig_data.get("universe", DMX_UNIVERSE),
+    # a par on another controller (control: "wolfmix": its own DMX line, not Art-Net)
+    # reads a universe nothing sends, as venue_live does it, so it never mirrors Resolume's
+    u = (f or {}).get("universe", rig_data.get("universe", DMX_UNIVERSE))
+    dmx_props(rig, f["address"] if f else 1, int(u) if str(u).lstrip("-").isdigit() else 999,
               ",".join(DMX_LAYOUT), bool(f),
               f.get("profile") if f else None, f.get("mode") if f else None)
     rig["kind"] = "par"

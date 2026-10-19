@@ -1,6 +1,6 @@
 # Control-band presets
 
-1920x120, 12 fixtures, written at 140 bpm. Made in stage space from
+1920x120, 16 fixtures, written at 140 bpm. Made in stage space from
 rig.json: re-run `uv run make_light_loops.py` after moving fixtures.
 
 White on black on purpose: colour comes from a Solid Color layer under
@@ -106,18 +106,22 @@ sample to its last:
 
 | fixture | cell | samples |
 |---|---|---|
-| PAR_01 | 0–120 | x 60 |
-| PAR_02 | 120–240 | x 180 |
-| PAR_03 | 240–360 | x 300 |
-| PAR_04 | 360–480 | x 420 |
-| PAR_05 | 480–600 | x 540 |
-| PAR_06 | 600–720 | x 660 |
-| PAR_07 | 720–840 | x 780 |
-| PAR_08 | 840–960 | x 900 |
-| BAR_01 | 960–1200 | x 970 → 1190 (12 pixels) |
-| BAR_02 | 1200–1440 | x 1210 → 1430 (12 pixels) |
-| BAR_03 | 1440–1680 | x 1450 → 1670 (12 pixels) |
-| BAR_04 | 1680–1920 | x 1690 → 1910 (12 pixels) |
+| PAR_01 | 0–96 | x 48 |
+| PAR_02 | 96–192 | x 144 |
+| PAR_03 | 192–288 | x 240 |
+| PAR_04 | 288–384 | x 336 |
+| PAR_05 | 384–480 | x 432 |
+| PAR_06 | 480–576 | x 528 |
+| PAR_07 | 576–672 | x 624 |
+| PAR_08 | 672–768 | x 720 |
+| BAR_01 | 768–960 | x 776 → 952 (12 pixels) |
+| BAR_02 | 960–1152 | x 968 → 1144 (12 pixels) |
+| BAR_03 | 1152–1344 | x 1160 → 1336 (12 pixels) |
+| BAR_04 | 1344–1536 | x 1352 → 1528 (12 pixels) |
+| PAR_09 | 1536–1632 | x 1584 |
+| PAR_10 | 1632–1728 | x 1680 |
+| PAR_11 | 1728–1824 | x 1776 |
+| PAR_12 | 1824–1920 | x 1872 |
 
 Play `identify.mp4` and watch the previz (or the real rig): the fixtures
 should light one at a time in patch order. If they do not, the fixtures

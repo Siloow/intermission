@@ -588,10 +588,12 @@ function draw(){
   document.dispatchEvent(new CustomEvent("rig:changed"));
 }
 
+const manual = f => (f.control || "resolume") !== "resolume";
+
 function drawList(){
   const rows = rig.fixtures.map((f,i) =>
     `<tr class="${selSet.has(i)?"sel":""}" data-i="${i}"><td>${f.name}</td>
-     <td class="num">${f.address}</td><td class="num">${dist(f).toFixed(2)} m</td>
+     <td class="num" ${manual(f)?`title="on the ${f.control}, its own DMX line"`:""}>${manual(f)?f.control[0].toUpperCase()+"·":""}${f.address}</td><td class="num">${dist(f).toFixed(2)} m</td>
      <td class="num">${angle(f)>=0?"+":""}${angle(f).toFixed(0)}°</td></tr>`).join("");
   el("list").innerHTML = rows;
   [...el("list").rows].forEach(r => r.onclick = e => {
@@ -601,12 +603,15 @@ function drawList(){
     draw(); showEditor();
   });
 
-  const sorted = [...rig.fixtures].sort((a,b) => a.address - b.address);
+  // fixtures another controller plays (control: "wolfmix") are on their own DMX line
+  const sorted = rig.fixtures.filter(f => !manual(f)).sort((a,b) => a.address - b.address);
+  const nManual = rig.fixtures.filter(manual).length;
   const clash = sorted.some((f,i) => i && f.address < sorted[i-1].address + footprintOf(sorted[i-1]));
   const nBars = rig.fixtures.filter(f => kindOf(f) === "bar").length;
   const last = sorted.length ? sorted[sorted.length-1].address + footprintOf(sorted[sorted.length-1]) - 1 : 0;
   el("summary").innerHTML = rig.fixtures.length
-    ? `${rig.fixtures.length - nBars} pars, ${nBars} bars &middot; channels ${sorted[0].address}–${last}`
+    ? `${rig.fixtures.length - nBars} pars, ${nBars} bars &middot; channels ${sorted.length ? sorted[0].address : 0}–${last}`
+      + (nManual ? ` &middot; ${nManual} by hand (not Resolume)` : "")
       + (last > 512 ? ` &middot; <span style="color:var(--warn)">past 512</span>` : "")
       + (clash ? ` &middot; <span style="color:var(--warn)">addresses overlap</span>` : "")
     : "no fixtures yet";

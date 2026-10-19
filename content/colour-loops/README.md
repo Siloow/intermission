@@ -1,6 +1,6 @@
 # Colour clips for the Light colour layer
 
-1920x120, 12 fixtures, at 140 bpm. Made by `uv run make_colour_loops.py`.
+1920x120, 16 fixtures, at 140 bpm. Made by `uv run make_colour_loops.py`.
 
 They sit on Resolume's Light colour layer, above the white presets on Lights,
 in Multiply: the presets move the light, these colour it. Full brightness

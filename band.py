@@ -36,7 +36,10 @@ def layout(rig=None, profiles=None, width=W):
     """[{name, kind, x0, x1, samples: [x, ...]}] in band pixels, left to right."""
     rig = rig or load("rig.json", {"fixtures": []})
     profiles = profiles or load("fixtures.json", {}).get("profiles", load("fixtures.json", {}))
-    fx = sorted(rig.get("fixtures", []), key=lambda f: (f.get("address") or 9999, f["name"]))
+    # a fixture played by something else (control: "wolfmix", the performer's key lights
+    # on their own DMX line) has no place on Resolume's band
+    fx = sorted((f for f in rig.get("fixtures", []) if f.get("control", "resolume") == "resolume"),
+                key=lambda f: (f.get("address") or 9999, f["name"]))
     cells = []
     for f in fx:
         prof = profiles.get(f.get("profile"), {}) if isinstance(profiles, dict) else {}

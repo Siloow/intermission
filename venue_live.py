@@ -462,7 +462,10 @@ def _read_rig(force=False):
         if ob.get("kind") == "bar":
             _lay_out_bar(ob, f)
         ob["dmx_address"] = int(f.get("address", 1))
-        ob["dmx_universe"] = int(rig.get("universe", 0))
+        # a fixture on another controller (control: "wolfmix", its own DMX line, not
+        # Art-Net) reads a universe nothing sends, so it never mirrors Resolume's pars
+        u = f.get("universe", rig.get("universe", 0))
+        ob["dmx_universe"] = int(u) if str(u).lstrip("-").isdigit() else 999
         for px in (_pixels_of(ob.name) if ob.get("kind") == "bar" else []):
             px["dmx_universe"] = ob["dmx_universe"]    # the pixels are what read DMX
         if ob.get("kind") != "bar":                 # a bar keeps its pixels' layout, from the build
