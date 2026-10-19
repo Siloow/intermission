@@ -63,6 +63,7 @@ class Stage:
             else:
                 X[cols], Y[cols], K[cols] = x, y, 0.5
         self.X, self.Y, self.FI, self.K, self.BAR = X, Y, FI.astype(int), K, BAR.astype(bool)
+        self.NAME = np.array([cells[i]["name"] for i in self.FI])     # the fixture each column feeds
         span = max(1e-6, X.max() - X.min())
         self.UX = (X - X.min()) / span                         # 0 stage right .. 1 stage left
         self.R = np.hypot(X, Y)
@@ -270,8 +271,114 @@ def p_dark_glimmer(t, S, B):
     return 0.5 * np.maximum(0, np.sin(TAU * (rate * t + r[:, 3]))) ** 40
 
 
-CATEGORIES = ["Wash", "Sweep", "Chase", "Rhythm", "Strobe", "Build", "Colour", "Bars", "Utility"]
+# ----------------------------------------------------------------- show ---
+# Made for the Intermission set itself, with their colour in the clip (no
+# Light colour layer needed): the four pars round the performer (PAR_01-04),
+# the pixel bars, and for the loud songs the whole rig. "me" = the performer.
+def _group(S, *names):
+    return np.isin(S.NAME, names)
+
+
+def _me(S):    return _group(S, "PAR_01", "PAR_02", "PAR_03", "PAR_04")
+def _near(S):  return _me(S) | _group(S, "PAR_05", "PAR_06", "PAR_07", "PAR_08") | S.BAR
+
+
+def _paint(mask, level, colour):
+    """A colour per column where mask is set (level: per column or one value)."""
+    out = np.zeros((mask.size, 3))
+    lv = np.broadcast_to(np.asarray(level, dtype=float), mask.shape)
+    out[mask] = np.asarray(colour, dtype=float)[None] * lv[mask][:, None] if np.ndim(colour) == 1 \
+        else np.asarray(colour, dtype=float)[mask] * lv[mask][:, None]
+    return out
+
+
+WARM_WHITE = (1.0, 0.68, 0.38)
+AMBER = (1.0, 0.42, 0.08)
+
+
+def p_me_warm(t, S, B):
+    """The four pars round you, warm white, steady."""
+    return _paint(_me(S), 0.8, WARM_WHITE)
+
+
+def p_me_cozy(t, S, B):
+    """The four round you, amber and low, each flickering softly on its own."""
+    r = S.fix_rand
+    v = 0.42 + 0.06 * np.sin(TAU * (t + r[:, 2])) + 0.04 * np.sin(TAU * (3 * t + r[:, 3]))
+    return _paint(_me(S), S.per_fixture(v), AMBER)
+
+
+def p_me_bars_breathe(t, S, B):
+    """Round you: a warm breath; the bars: a slow soft wave along their pixels."""
+    breath = 0.35 + 0.35 * (0.5 - 0.5 * math.cos(TAU * t))
+    out = _paint(_me(S), breath, WARM_WHITE)
+    wave = 0.12 + 0.5 * (0.5 + 0.5 * np.sin(TAU * (S.K * 1.5 - 2 * t))) ** 2
+    return out + _paint(S.BAR, wave, AMBER)
+
+
+def p_me_bars_ember(t, S, B):
+    """Low, deep: round you and the bars glowing ember red-orange, drifting."""
+    r = S.fix_rand
+    v = 0.3 + 0.2 * np.sin(TAU * (t + r[:, 0])) + 0.08 * np.sin(TAU * (2 * t + r[:, 1]))
+    lv = S.per_fixture(v) * (1.0 + 0.4 * S.BAR * np.sin(TAU * (S.K - t)))
+    return _paint(_me(S) | S.BAR, np.clip(lv, 0, 1), (1.0, 0.22, 0.04))
+
+
+def p_me_bars_ice(t, S, B):
+    """Cool and quiet: round you pale ice, the bars a slow cold shimmer."""
+    out = _paint(_me(S), 0.45 + 0.1 * math.sin(TAU * t), (0.62, 0.82, 1.0))
+    shimmer = 0.15 + 0.35 * (0.5 + 0.5 * np.sin(TAU * (S.K * 3 + S.col_rand[:, 0] - t)))
+    return out + _paint(S.BAR, shimmer, (0.45, 0.7, 1.0))
+
+
+def p_me_bars_green(t, S, B):
+    """A green palette: emerald, teal and lime drifting over you and along the bars."""
+    pal = np.array([[0.05, 0.9, 0.35], [0.0, 0.75, 0.7], [0.55, 1.0, 0.1]])
+    ph = (S.K * 0.8 + S.fix_rand[S.FI, 0] + t) % 1.0 * 3
+    i = ph.astype(int) % 3
+    f = ph - np.floor(ph)
+    f = f * f * (3 - 2 * f)
+    cols = pal[i] * (1 - f)[:, None] + pal[(i + 1) % 3] * f[:, None]
+    lv = 0.45 + 0.25 * (0.5 - 0.5 * np.cos(TAU * t))
+    return _paint(_me(S) | S.BAR, lv, cols)
+
+
+def p_full_energy(t, S, B):
+    """Everything, loud: every par and bar on, a colour per bar of the loop, hit on every beat."""
+    s, f = _steps(t, B, 1)
+    pal = np.array([[1.0, 0.1, 0.5], [0.1, 0.6, 1.0], [1.0, 0.5, 0.05], [0.6, 0.15, 1.0]])
+    c = pal[int(t * B / 4) % 4]
+    hit = 0.35 + 0.65 * env(f, 5)
+    cols = np.tile(c, (S.w, 1))
+    cols[S.BAR] = pal[(int(t * B / 4) + 2) % 4]           # the bars in the complementary colour
+    return cols * hit
+
+
+def p_full_drive(t, S, B):
+    """Everything, driving: the pars hard on 1 and 3, the bars chasing pixels on the eighths."""
+    s, f = _steps(t, B, 2)
+    out = np.zeros((S.w, 3))
+    kick = env(((t * B) % 2) / 2, 6)                     # on 1 and 3
+    out[~S.BAR] = np.array([1.0, 0.15, 0.35]) * (0.25 + 0.75 * kick)
+    head_at = (s % 8) / 8
+    dot = np.clip(1 - np.abs(((S.K - head_at + 0.5) % 1.0) - 0.5) * 8, 0, 1)
+    out[S.BAR] = np.array([0.2, 0.8, 1.0]) * (0.15 + 0.85 * dot[S.BAR])[:, None]
+    return out
+
+
+def p_near_energy(t, S, B):
+    """Everything near you (round you, the stage sides, the bars): a beam going round you on
+    the beat, the rest pulsing, amber and red."""
+    s, f = _steps(t, B, 1)
+    beam = head(wrap(S.ANG / TAU - t * 2), 0.14)
+    lv = 0.2 + 0.5 * env(f, 6) + 0.8 * beam
+    cols = np.where(S.BAR[:, None], np.array([1.0, 0.12, 0.05]), np.array([1.0, 0.45, 0.1]))
+    return _paint(_near(S), np.clip(lv, 0, 1), cols)
+
+
+CATEGORIES = ["Wash", "Sweep", "Chase", "Rhythm", "Strobe", "Build", "Colour", "Bars", "Utility", "Show"]
 PRESETS = [
+
     # name,           fn,              bars, category, what
     ("breathe",       p_breathe,       4, "Wash",    "the whole rig swelling and falling"),
     ("breathe-slow",  p_breathe,       8, "Wash",    "the same, over eight bars"),
@@ -328,8 +435,18 @@ PRESETS = [
     ("bars-chase",    p_bars_chase,    1, "Bars",    "one pixel bar at a time, on the beat"),
 
     ("identify",      p_identify,      4, "Utility", "one fixture at a time, in patch order, to check it"),
+
+    ("me-warm",          p_me_warm,          1, "Show", "the four pars round you, warm white, steady"),
+    ("me-cozy",          p_me_cozy,          4, "Show", "the four round you, amber and low, flickering softly"),
+    ("me-bars-breathe",  p_me_bars_breathe,  8, "Show", "round you breathing warm, the bars a slow amber wave"),
+    ("me-bars-ember",    p_me_bars_ember,    8, "Show", "round you and the bars, low ember red, drifting"),
+    ("me-bars-ice",      p_me_bars_ice,      8, "Show", "round you pale ice, the bars a slow cold shimmer"),
+    ("me-bars-green",    p_me_bars_green,    8, "Show", "emerald, teal and lime drifting over you and the bars"),
+    ("full-energy",      p_full_energy,      4, "Show", "every par and bar, a colour a bar, hit on every beat"),
+    ("full-drive",       p_full_drive,       2, "Show", "the pars hard on 1 and 3, the bars chasing pixels"),
+    ("near-energy",      p_near_energy,      2, "Show", "round you, the sides and the bars: a beam round you, pulsing"),
 ]
-COLOUR = {"Colour"}
+COLOUR = {"Colour", "Show"}
 
 
 def rgb(values):

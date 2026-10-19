@@ -98,6 +98,20 @@ them, or a Colorize on top. The Colour category carries its own.
 |---|---|---|
 | `identify.mp4` | 4 | one fixture at a time, in patch order, to check it |
 
+## Show
+
+| clip | bars | what |
+|---|---|---|
+| `me-warm.mp4` | 1 | the four pars round you, warm white, steady |
+| `me-cozy.mp4` | 4 | the four round you, amber and low, flickering softly |
+| `me-bars-breathe.mp4` | 8 | round you breathing warm, the bars a slow amber wave |
+| `me-bars-ember.mp4` | 8 | round you and the bars, low ember red, drifting |
+| `me-bars-ice.mp4` | 8 | round you pale ice, the bars a slow cold shimmer |
+| `me-bars-green.mp4` | 8 | emerald, teal and lime drifting over you and the bars |
+| `full-energy.mp4` | 4 | every par and bar, a colour a bar, hit on every beat |
+| `full-drive.mp4` | 2 | the pars hard on 1 and 3, the bars chasing pixels |
+| `near-energy.mp4` | 2 | round you, the sides and the bars: a beam round you, pulsing |
+
 ## Where the fixtures sample
 
 From `band.py` (run `python3 band.py` to print it). In the Lumiverse, put

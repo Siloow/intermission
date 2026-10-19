@@ -14,7 +14,8 @@
   "Build",
   "Colour",
   "Bars",
-  "Utility"
+  "Utility",
+  "Show"
  ],
  "loops": [
   {
@@ -439,6 +440,87 @@
    "what": "one fixture at a time, in patch order, to check it",
    "card": "identify.png",
    "colour": false
+  },
+  {
+   "file": "me-warm.mp4",
+   "name": "me-warm",
+   "bars": 1,
+   "category": "Show",
+   "what": "the four pars round you, warm white, steady",
+   "card": "me-warm.png",
+   "colour": true
+  },
+  {
+   "file": "me-cozy.mp4",
+   "name": "me-cozy",
+   "bars": 4,
+   "category": "Show",
+   "what": "the four round you, amber and low, flickering softly",
+   "card": "me-cozy.png",
+   "colour": true
+  },
+  {
+   "file": "me-bars-breathe.mp4",
+   "name": "me-bars-breathe",
+   "bars": 8,
+   "category": "Show",
+   "what": "round you breathing warm, the bars a slow amber wave",
+   "card": "me-bars-breathe.png",
+   "colour": true
+  },
+  {
+   "file": "me-bars-ember.mp4",
+   "name": "me-bars-ember",
+   "bars": 8,
+   "category": "Show",
+   "what": "round you and the bars, low ember red, drifting",
+   "card": "me-bars-ember.png",
+   "colour": true
+  },
+  {
+   "file": "me-bars-ice.mp4",
+   "name": "me-bars-ice",
+   "bars": 8,
+   "category": "Show",
+   "what": "round you pale ice, the bars a slow cold shimmer",
+   "card": "me-bars-ice.png",
+   "colour": true
+  },
+  {
+   "file": "me-bars-green.mp4",
+   "name": "me-bars-green",
+   "bars": 8,
+   "category": "Show",
+   "what": "emerald, teal and lime drifting over you and the bars",
+   "card": "me-bars-green.png",
+   "colour": true
+  },
+  {
+   "file": "full-energy.mp4",
+   "name": "full-energy",
+   "bars": 4,
+   "category": "Show",
+   "what": "every par and bar, a colour a bar, hit on every beat",
+   "card": "full-energy.png",
+   "colour": true
+  },
+  {
+   "file": "full-drive.mp4",
+   "name": "full-drive",
+   "bars": 2,
+   "category": "Show",
+   "what": "the pars hard on 1 and 3, the bars chasing pixels",
+   "card": "full-drive.png",
+   "colour": true
+  },
+  {
+   "file": "near-energy.mp4",
+   "name": "near-energy",
+   "bars": 2,
+   "category": "Show",
+   "what": "round you, the sides and the bars: a beam round you, pulsing",
+   "card": "near-energy.png",
+   "colour": true
   }
  ]
 }
