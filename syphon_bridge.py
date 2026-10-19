@@ -19,12 +19,20 @@ file, .live/screen.rgba next to this script:
 venue_live.py inside Blender polls that file. Frames are scaled to --size
 (default 960x540 at 30 fps): the previz needs to show what's on the screen, not
 full res, and every pixel costs time in Blender's image upload.
+
+Without Arena, Library clips on the timeline (a Base or Overlay cue) would not
+reach the previz at all: the timeline says which one is on top at the playhead
+(.live/preview.json "screen": name, time in the clip, fade level), and the
+bridge plays it from the show folder's library/ with ffmpeg, over
+TouchDesigner's picture (or on its own when nothing is on Syphon). Arena plays
+its own clips, so with Arena on Syphon this stays out of the way.
 """
-import argparse, math, os, struct, sys, time
+import argparse, json, math, os, struct, subprocess, sys, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, ".live", "screen.rgba")
+PREVIEW = os.path.join(HERE, ".live", "preview.json")
 HEADER = struct.Struct("<4sIII")
 BAND = 120          # rows under the picture that only the lights read (band.py)
 
@@ -38,6 +46,10 @@ class Sink:
         self.mm[:HEADER.size] = np.frombuffer(HEADER.pack(b"VSCR", w, h, 0), np.uint8)
         self._ys = self._xs = None
         self._src = None
+        self.base = np.zeros((h, w, 3), np.uint8)    # the last Syphon frame, top row first
+        self.clip = None                              # a ScreenClip, or None
+        self.written = 0.0
+        self.had_clip = False
 
     def write_topdown(self, img, bgra=False):
         """img: (H, W, 4) uint8, top row first (Metal / Syphon order)."""
@@ -51,16 +63,133 @@ class Sink:
             self._ys = ((np.arange(self.h)[::-1] + 0.5) * sh / self.h).astype(np.intp)
             self._xs = ((np.arange(self.w) + 0.5) * sw / self.w).astype(np.intp)
         small = img[self._ys[:, None], self._xs[None, :]]
-        if bgra:
-            self.px[..., 0] = small[..., 2]
-            self.px[..., 1] = small[..., 1]
-            self.px[..., 2] = small[..., 0]
-        else:
-            self.px[..., :3] = small[..., :3]
+        self.base = small[::-1, :, 2::-1] if bgra else small[::-1, :, :3]
+        self.show()
+
+    def show(self, clip_only=False):
+        """Write the last Syphon frame, with the timeline's Library clip over it.
+        clip_only: only while a clip is on (and once more as it goes)."""
+        out = self.base
+        got = self.clip.frame() if self.clip else None
+        if clip_only and got is None and not self.had_clip:
+            return
+        self.had_clip = got is not None
+        if got is not None:
+            img, level = got
+            out = img if level >= 0.999 else \
+                (out.astype(np.float32) * (1 - level) + img.astype(np.float32) * level).astype(np.uint8)
+        self.px[..., :3] = out[::-1]                  # bottom row first, for Blender
         self.px[..., 3] = 255
+        self.written = time.monotonic()
         self.frame = (self.frame + 1) & 0xFFFFFFFF
         # counter last, so the reader sees a new number only after the pixels
         self.mm[:HEADER.size] = np.frombuffer(HEADER.pack(b"VSCR", self.w, self.h, self.frame), np.uint8)
+
+
+class ScreenClip:
+    """The Library clip the timeline has on screen (preview.json "screen"), played
+    with ffmpeg at the sink's size. frame() -> (top-down RGB, level) or None."""
+    FRESH = 5.0          # seconds the timeline's word holds (it repeats while a clip is on)
+
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.mtime = 0.0
+        self.want = None             # {"name", "t", "level", "playing", "at"}
+        self.proc = None
+        self.key = None              # (file, start time) the decoder runs from
+        self.fps = 30.0
+        self.n = 0                   # frames read since start
+        self.img = None
+        self.lib_mtime, self.lib = 0.0, {}
+        self.show = None
+
+    def _read(self):
+        try:
+            m = os.path.getmtime(PREVIEW)
+        except OSError:
+            self.want = None
+            return
+        if m != self.mtime:
+            self.mtime = m
+            try:
+                p = json.load(open(PREVIEW))
+                s = p.get("screen")
+                self.want = dict(s, at=float(p.get("t") or 0)) if isinstance(s, dict) and s.get("name") else None
+            except (ValueError, OSError, TypeError):
+                pass
+
+    def _clip(self, name):
+        """The clip's file and length, from the show folder's library.json."""
+        if self.show is None:
+            sys.path.insert(0, HERE)
+            try:
+                import showfolder
+                self.show = showfolder.root()
+            except Exception:
+                self.show = ""
+        path = os.path.join(self.show, "library.json")
+        try:
+            m = os.path.getmtime(path)
+            if m != self.lib_mtime:
+                self.lib_mtime = m
+                self.lib = {c["name"]: c for c in json.load(open(path)).get("clips", [])}
+        except (OSError, ValueError):
+            return None
+        c = self.lib.get(name)
+        if not c or not os.path.exists(os.path.join(self.show, c["file"])):
+            return None
+        return os.path.join(self.show, c["file"]), float(c.get("seconds") or 0), float(c.get("fps") or 30)
+
+    def stop(self):
+        if self.proc:
+            self.proc.kill()
+            self.proc.wait()
+        self.proc, self.key, self.img = None, None, None
+
+    def _start(self, path, t, fps):
+        self.stop()
+        self.fps, self.n, self.key = fps, 0, (path, t)
+        self.proc = subprocess.Popen(
+            ["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-an",
+             "-vf", f"scale={self.w}:{self.h}", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def _next(self):
+        size = self.w * self.h * 3
+        buf = self.proc.stdout.read(size) if self.proc else b""
+        if len(buf) < size:          # the clip's end: start again from its top
+            return False
+        self.img = np.frombuffer(buf, np.uint8).reshape(self.h, self.w, 3)
+        self.n += 1
+        return True
+
+    def frame(self):
+        self._read()
+        w = self.want
+        if not w or time.time() - w["at"] > self.FRESH:
+            self.stop()
+            return None
+        found = self._clip(w["name"])
+        if not found:
+            self.stop()
+            return None
+        path, dur, fps = found
+        t = float(w.get("t") or 0) + (max(0.0, time.time() - w["at"]) if w.get("playing") else 0.0)
+        if dur:
+            t %= dur
+        # where the decoder is: its start plus the frames read (the frame shown is n-1)
+        here = None if not self.key or self.key[0] != path else self.key[1] + max(self.n - 1, 0) / self.fps
+        if here is None or t < here - 0.5 / self.fps or t > here + 0.5:
+            self._start(path, t, fps)
+            here = t - 1 / fps
+        while self.img is None or here + 1 / self.fps <= t + 0.5 / self.fps:
+            if not self._next():
+                self._start(path, 0.0 if dur and t > dur - 0.5 else t, fps)
+                if not self._next():
+                    self.stop()
+                    return None
+            here = self.key[1] + (self.n - 1) / self.fps
+        return self.img, max(0.0, min(1.0, float(w.get("level", 1))))
 
 
 def demo(sink, fps=30):
@@ -115,6 +244,12 @@ def pick_server(directory, query):
     return found, servers
 
 
+def idle(sink, fps):
+    """No Syphon server: the timeline's Library clip on its own, else wait."""
+    sink.show(clip_only=True)
+    time.sleep(1 / fps)
+
+
 def is_arena(desc):
     return desc is not None and ("arena" in desc.name.lower() or "arena" in desc.app_name.lower())
 
@@ -131,7 +266,8 @@ def run_syphon(sink, query, fps_cap, bottom_up=True):
     directory = SyphonServerDirectory()
     directory.run_loop_interval = 0.2
     client, desc, last_report, frames = None, None, time.monotonic(), 0
-    last_look = time.monotonic()
+    last_look, said = 0.0, False
+    clip = ScreenClip(sink.w, sink.h)
     while True:
         # on the fallback, keep an eye out for Arena: it is what the room shows
         if client is not None and query is None and not is_arena(desc) and time.monotonic() - last_look > 2:
@@ -145,12 +281,22 @@ def run_syphon(sink, query, fps_cap, bottom_up=True):
             if client is not None:
                 print(f"[bridge] lost '{desc.app_name} - {desc.name}', searching again")
                 client = None
-            desc, servers = pick_server(directory, query)
-            if desc is None:
-                names = ", ".join(f"'{s.app_name} - {s.name}'" for s in servers) or "none"
-                print(f"[bridge] no server matching '{query or 'Arena or TouchDesigner'}' (have: {names}); retrying")
-                time.sleep(2)
+            if time.monotonic() - last_look < 2 and desc is None:
+                idle(sink, fps_cap)
                 continue
+            last_look = time.monotonic()
+            desc, servers = pick_server(directory, query)
+            sink.clip = None if is_arena(desc) else clip
+            if desc is None:
+                if not said:
+                    names = ", ".join(f"'{s.app_name} - {s.name}'" for s in servers) or "none"
+                    print(f"[bridge] no server matching '{query or 'Arena or TouchDesigner'}' (have: {names}); "
+                          "retrying (the timeline's Library clips still show)")
+                    said = True
+                sink.base[:] = 0
+                idle(sink, fps_cap)
+                continue
+            said = False
             client = SyphonMetalClient(desc)
             print(f"[bridge] receiving '{desc.app_name} - {desc.name}' -> {OUT}")
 
@@ -163,6 +309,9 @@ def run_syphon(sink, query, fps_cap, bottom_up=True):
             sink.write_topdown(img, bgra=tex.pixelFormat() == Metal.MTLPixelFormatBGRA8Unorm)
             frames += 1
             time.sleep(1 / fps_cap)
+        elif sink.clip and time.monotonic() - sink.written > 1 / fps_cap:
+            sink.show(clip_only=True)    # TD still (or slow): the clip keeps moving
+            sink.written = time.monotonic()
         else:
             time.sleep(0.002)
 

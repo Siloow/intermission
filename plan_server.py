@@ -500,8 +500,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, json.dumps({"live": False, "params": []}).encode())
             # not the Transforms that put the band where the fixtures read: the Lights
             # layer's, and the composition's (it moves everything, band included)
-            band = {(arena_load.lanes().get(l) or {}).get("layer") for l in ("lights", "colour")}
-            index = [p for p in index if not (p["path"][:1] == ["layer"] and p["path"][1] in band
+            band_layers = {(arena_load.lanes().get(l) or {}).get("layer") for l in ("lights", "colour")}
+            index = [p for p in index if not (p["path"][:1] == ["layer"] and p["path"][1] in band_layers
                                               and p["path"][2:4] == ["effect", "Transform"])
                      and p["path"][:3] != ["composition", "effect", "Transform"]]
             return self._send(200, json.dumps({"live": True, "params": [

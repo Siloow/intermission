@@ -3836,6 +3836,7 @@ function tick(){
     document.querySelectorAll(".cue").forEach(c => c.classList.toggle("fired", ids.has(c.dataset.id)));
   }
   paintMonitor(bar, !audio.paused || (live && liveState.playing !== false));
+  previz(bar, !audio.paused || (live && liveState.playing !== false));
   if (!audio.paused || live){
     const view = el("scroll"), x = barToX(bar);
     if (x < view.scrollLeft + 60 || x > view.scrollLeft + view.clientWidth - 140)
@@ -3901,7 +3902,89 @@ function showRoomAt(bar, jumped){
       .map(x => Math.round(Math.min(255, x) * k));
     return `<div title="${n}" style="background:rgb(${c.join(",")})"></div>`;
   }).join("");
-  previewLook(name, level);
+}
+
+// ---------------------------------------------------------------- the previz --
+// With Resolume closed, the Blender previz shows what the timeline has on at the
+// playhead (Art-Net from Arena wins whenever it comes in):
+// - the Lights lane: a look as it is, or a light clip played in time on the band
+//   and read off per fixture the way the Lumiverse would (lib/band.js, as the
+//   floor plan does), both dimmed by the cue's fade;
+// - the screen: which Library clip is on top, where in it and how faded, for
+//   syphon_bridge.py, which plays it over TouchDesigner's picture.
+// Sent when that changes, ten times a second while playing.
+let bandP = null, bandReady = false, previzKey = null, previzSent = 0;
+function laneAt(lane, bar){
+  let best = null;
+  for (const c of cues.cues){
+    if (c.lane !== lane) continue;
+    const b = cueBar(c);
+    if (b !== null && b <= bar + 1e-6 && (!best || b > cueBar(best))) best = c;
+  }
+  if (best && endMode(best) !== "hold" && bar >= cueBar(best) + (best.length_bars || 8)) return null;
+  return best;
+}
+function cueLevel(c, bar){
+  const fi = fadeInfo(c), b = cueBar(c), end = b + (c.length_bars || 8);
+  let k = 1;
+  if (fi && fi.fin > 0) k = Math.min(k, (bar - b) / fi.fin);
+  if (fi && fi.out > 0 && !fi.hasNext && endMode(c) === "clear") k = Math.min(k, (end - bar) / fi.out);
+  return Math.max(0, Math.min(1, k));
+}
+function previz(bar, playing){
+  if (!bandP && window.BandPlayer){
+    bandP = new BandPlayer();
+    bandP.load().then(() => { bandReady = true; previzKey = null; }).catch(() => {});
+  }
+  const now = performance.now();
+  const c = laneAt("lights", bar), level = c ? cueLevel(c, bar) : 0;
+  const look = c && looks.looks.find(l => l.name === c.value);
+  const loop = c && !look && bandReady && (bandP.clips.loops || []).find(l => l.name === c.value);
+  // the screen: the Library clip on top at the playhead
+  const seg = previewSegs.find(sg => sg.start <= bar + 1e-6 && bar < sg.end);
+  const top = seg ? seg.stack[0] : null;
+  const lib = top && top.lane !== "td" && libItems.clips.find(x => x.name === top.value);
+  const key = [c ? c.id : "", Math.round(level * 40), loop ? bar.toFixed(2) : "",
+               lib ? top.id + "@" + bar.toFixed(2) : "", !!playing].join("|");
+  if (playing ? now - previzSent < 100 : key === previzKey && !(lib && now - previzSent > 2000)) return;
+  previzKey = key; previzSent = now;
+
+  let fixtures = {};
+  if (look){
+    Object.entries(look.fixtures || {}).forEach(([n, v]) =>
+      fixtures[n] = Object.assign({}, v, {dim: Math.round((v.dim ?? 255) * level)}));
+  } else if (loop){
+    if (!bandP.current || bandP.current.name !== loop.name){ bandP.playLoop(loop); bandP.video.pause(); }
+    if (show.tempo) bandP.setBpm(show.tempo);
+    const vid = bandP.video;
+    if (vid.readyState >= 1 && vid.duration){
+      const pos = (bar - cueBar(c)) / (loop.bars || 1), want = (pos - Math.floor(pos)) * vid.duration;
+      const off = Math.abs(vid.currentTime - want), drift = Math.min(off, vid.duration - off);
+      if (playing){ if (vid.paused) vid.play().catch(() => {}); if (drift > 0.15) vid.currentTime = want; }
+      else { if (!vid.paused) vid.pause(); if (drift > 0.03) vid.currentTime = want; }
+    }
+    // a white preset takes the colour of a look on the Light colour lane
+    const tint = !loop.colour && laneAt("colour", bar), tl = tint && looks.looks.find(l => l.name === tint.value);
+    const lit = tl ? Object.values(tl.fixtures || {}).map(bandRgbOf).filter(v => v.some(x => x > 8)) : [];
+    bandP.tint = lit.length ? "#" + [0, 1, 2].map(i => Math.round(lit.reduce((a, v) => a + v[i], 0) / lit.length)
+                                                       .toString(16).padStart(2, "0")).join("") : null;
+    if (vid.seeking || vid.readyState < 2) previzKey = null;    // not the frame yet: again next tick
+    if (bandP.frame()){
+      const dim = Math.round(255 * level);
+      for (const [n, v] of Object.entries(bandP.colours())){
+        fixtures[n] = {r: Math.round(v.r), g: Math.round(v.g), b: Math.round(v.b), w: 0, dim};
+        if (v.pixels) fixtures[n].pixels = v.pixels.map(q => q.map(x => Math.round(x * level)));
+      }
+    }
+  } else if (bandP && bandP.current) bandP.stop();
+  let screen = null;
+  if (lib){
+    const dur = +lib.seconds || 0, t = (bar - cueBar(top)) * secPerBar();
+    screen = {name: lib.name, t: +(dur ? ((t % dur) + dur) % dur : Math.max(0, t)).toFixed(3),
+              level: +cueLevel(top, bar).toFixed(3), playing: !!playing};
+  }
+  fetch("preview.json", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({look: c ? c.value : null, fixtures, hold: true, screen, t: Date.now()/1000})}).catch(() => {});
 }
 
 // inspector tabs, remembered between visits
@@ -3919,6 +4002,7 @@ pollPlayer();
 pollComp();
 loadLibrary();
 </script>
+<script src="/lib/band.js"></script>
 <script src="/lib/status.js"></script>
 </body>
 </html>
