@@ -229,6 +229,39 @@ def td_scenes():
     return set()
 
 
+def td_stories():
+    """The set's story scenes (td-pipeline lab, <scene>_story): name -> {length,
+    song, chapters}, from scenes.json (make_show_set.py writes them there)."""
+    try:
+        import td_stills
+        return {s["name"]: s["story"] for s in json.load(open(td_stills.list_path())).get("scenes", [])
+                if isinstance(s.get("story"), dict) and s["story"].get("length")}
+    except Exception:
+        return {}
+
+
+def story_keys(cue, beat, bpb, info):
+    """A story cue's clock: [(beat, story seconds)], rising. The cue's own "story"
+    ([[offset bars, story seconds], ...], from its start) puts chapters on the
+    music; without one the whole story is stretched over the cue's length."""
+    keys = cue.get("story")
+    if not keys:
+        keys = [[0, 0.0], [float(cue.get("length_bars") or 8), info["length"]]]
+    out = sorted((beat + float(o) * bpb, max(0.0, min(float(t), info["length"]))) for o, t in keys)
+    return out
+
+
+def story_at(keys, beat):
+    """(story seconds, story seconds per beat) at this beat, holding past the ends."""
+    if beat <= keys[0][0]:
+        return keys[0][1], 0.0
+    for (b0, t0), (b1, t1) in zip(keys, keys[1:]):
+        if b0 <= beat < b1 and b1 > b0:
+            k = (t1 - t0) / (b1 - b0)
+            return t0 + (beat - b0) * k, k
+    return keys[-1][1], 0.0
+
+
 def td_fade(cue, show, key="fade_bars"):
     """Seconds: the cue's own fade in bars (0 is a cut), else TD_FADE_BARS."""
     bars = cue.get(key)
@@ -415,6 +448,11 @@ def compile_cues(show, cues, mapping, snap=None):
                     "messages": messages, "problem": problem,
                     "to": td_target(mapping) if c["lane"] == "td" else None,
                     "connect": td_connect(mapping) if c["lane"] == "td" else None})
+    stories = td_stories()
+    for e in out:
+        v = str(e["cue"].get("value") or "").strip()
+        if e["cue"].get("lane") == "td" and e["beat"] is not None and v in stories:
+            e["story"] = {"name": v, "keys": story_keys(e["cue"], e["beat"], bpb, stories[v])}
     plan_fades(out, cues, bpb)
     ends = []
     for e in out:
@@ -667,6 +705,7 @@ class Player:
         self.state_t = 0.0
         self.moved_t = 0.0           # when the position last changed
         self.heard_t = 0.0           # when Live last answered at all
+        self.story_sent = (None, 0.0)  # the story scene whose clock went to TD last, and when
 
     def clear(self, layer):
         """Empty a layer: over the REST API, since Resolume ignores it over OSC.
@@ -878,6 +917,28 @@ class Player:
         for address, args in messages:
             snd.send(address, list(args) + [float(secs)])
 
+    STORY_EVERY = 0.2    # s between story clocks sent to TD (its engine eases between them)
+
+    def story_clock(self, beat, moving=True, force=False):
+        """A story scene on the TD lane runs on the show's clock: /story <scene>
+        <story seconds> <rate> to the set's scene control, a few times a second.
+        rate 0 holds it (Live stopped); a jump moves it there."""
+        if beat is None or self.panicked:
+            return
+        e = self.latest(beat).get("td")
+        st = e.get("story") if e and not e.get("end_of") else None
+        if not st:
+            self.story_sent = (None, 0.0)
+            return
+        now = time.monotonic()
+        name, at = self.story_sent
+        if not force and name == st["name"] and now - at < self.STORY_EVERY:
+            return
+        t, per_beat = story_at(st["keys"], beat)
+        rate = per_beat * self.show["tempo"] / 60.0 if moving else 0.0
+        self.sender_for(e["to"]).send("/story", [st["name"], float(t), float(rate)])
+        self.story_sent = (st["name"], now)
+
     def write_preview(self, look_name):
         """Rehearsing without Resolume: let the previz show the look itself."""
         look = self.looks.get(look_name)
@@ -906,6 +967,7 @@ class Player:
                     self.fired.add(id(entry))
                     self.fire(entry)
         self.automate(beat, force=jumped)
+        self.story_clock(beat, moving=not jumped and self.pos is not None and beat > self.pos, force=jumped)
         self.write_state(beat, force=jumped)
         self.pos = beat
 
@@ -1262,6 +1324,7 @@ def follow(show, player, port, live_host, live_port, timeline=True):
                 data, _ = sock.recvfrom(4096)
             except socket.timeout:
                 player.write_state(player.pos or 0.0, force=True)     # heartbeat
+                player.story_clock(player.pos, moving=False, force=True)  # stopped: the story holds
                 # Silence. Either Live is stopped (it still answers a query), or it
                 # was restarted and dropped our subscription, or it is gone. Ask
                 # again every couple of seconds: that re-subscribes a restarted
