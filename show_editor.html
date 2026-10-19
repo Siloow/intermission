@@ -1231,6 +1231,10 @@ el("scroll").addEventListener("scroll", () => {
 new ResizeObserver(() => {
   if (!show) return;
   const view = el("scroll");
+  // Fit keeps fitting; and no zoom stays below "the whole set fits" (a view
+  // measured while still opening asks for a few pixels a bar)
+  const want = fitWas ? minZoom() : Math.max(pxPerBar, minZoom());
+  if (Math.abs(want - pxPerBar) > 1e-6){ pxPerBar = want; draw(false); drawOverview(lastBar ?? undefined); }
   const l = xToBar(view.scrollLeft), r = xToBar(view.scrollLeft + view.clientWidth);
   if (l < drawn.b0 || r > drawn.b1) draw(false);
   drawWave();
