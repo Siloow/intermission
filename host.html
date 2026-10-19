@@ -103,6 +103,9 @@
               <span class="hint dim" id="make-note">from the show, for this Mac</span></div></div>
           <div class="fld"><label>TouchDesigner set <span class="dim">(in the show folder's td/, shared through Dropbox)</span></label>
             <select id="s-td"></select></div>
+          <div class="fld"><label>Live on another Mac <span class="dim">(its name or address; empty: Live runs on this Mac)</span></label>
+            <input id="s-livehost" placeholder="e.g. Sils-MacBook-Pro.local">
+            <span class="hint dim">both Macs on the same network; AbletonOSC on that Mac answers this one</span></div>
           <div class="fld"><label>Advanced Output preset <span class="dim">(load it yourself: Arena can't be told)</span></label>
             <input id="s-preset" placeholder="Intermission"></div>
           <div class="fld"><label>Notes</label><textarea id="s-notes" placeholder="what this version is"></textarea></div>
@@ -187,6 +190,7 @@ function drawProjects(){
     el("s-comp").innerHTML = `<option value="">— whatever Arena opens with —</option>` +
       p.compositions.map(c => `<option value="${esc(c)}" ${c === cur.composition || base(c) === cur.composition ? "selected" : ""}>${esc(base(c).replace(/\.avc$/, ""))}</option>`).join("");
     el("s-preset").value = cur.output_preset || "";
+    el("s-livehost").value = cur.live_host || "";
     const tdSets = p.td_sets || [];
     el("s-td").innerHTML = `<option value="">${esc(p.td_default)} (the default)${tdSets.includes(p.td_default) ? "" : " — not built yet"}</option>` +
       tdSets.filter(t => t !== p.td_default).map(t => `<option value="${esc(t)}" ${t === cur.td_set ? "selected" : ""}>${esc(t)}</option>`).join("");
@@ -272,6 +276,7 @@ el("make-comp").onclick = async () => {
 };
 el("s-td").addEventListener("change", e => setting("td_set", e.target.value));
 el("s-preset").addEventListener("change", e => setting("output_preset", e.target.value.trim()));
+el("s-livehost").addEventListener("change", e => setting("live_host", e.target.value.trim()));
 el("s-notes").addEventListener("change", e => setting("notes", e.target.value));
 
 // ----------------------------------------------------------------------- run --

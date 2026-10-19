@@ -449,6 +449,14 @@ Three things to agree on:
   is never synced (the launchers still tell a sync client to ignore it, should
   the code end up in a synced folder).
 
+## Live on one Mac, Intermission on the other
+
+Set the project's **Live on another Mac** in the Host to the Live laptop's name
+(e.g. `MacBook-Pro-van-Sil.local`). The Host starts the player with
+`--live-host <that name>`; AbletonOSC streams the playhead to whichever machine
+last talked to it, so the stream comes to the Intermission Mac. Same network, and
+nothing else on the Live laptop talking to AbletonOSC during the show.
+
 ## Taking it to another machine
 
 Clone the repo (or copy this folder) and share the show folder with that Mac in

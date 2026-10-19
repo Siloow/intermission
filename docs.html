@@ -898,6 +898,16 @@ Resolume's own BPM-synced effects over Ableton Link, and automate <i>how much</i
 </div>
 
 <h2>Working together</h2>
+<h3>Live on one Mac, Intermission on the other</h3>
+<p>Sil plays Live on his laptop; Bob's laptop runs Intermission (the Host, Arena,
+TouchDesigner, the player). In the Host, the project's <b>Live on another Mac</b>
+names Sil's laptop (e.g. <code>MacBook-Pro-van-Sil.local</code>); the player then asks
+AbletonOSC there, and AbletonOSC streams the playhead back to whichever Mac last
+asked it, so it comes straight to Bob. Both Macs on the same network; nothing else
+on Sil's laptop should talk to AbletonOSC during the show (it would take the stream
+back, until the player asks again, within a few seconds). Leave the field empty
+when Live runs on the Intermission Mac itself.</p>
+
 <p><b>In the same room:</b> <code>Test.command</code> asks <i>Share the editors on
 this network?</i> — say yes and it prints an address like
 <code>http://192.168.1.126:8765/</code>. The other laptop opens that: same plan,

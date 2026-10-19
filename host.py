@@ -127,7 +127,7 @@ def listing():
             n = 0
         out.append({"name": d, "saved": m.get("saved"), "created": m.get("created"),
                     "live_set": m.get("live_set"), "composition": m.get("composition"),
-                    "td_set": m.get("td_set"),
+                    "td_set": m.get("td_set"), "live_host": m.get("live_host"),
                     "output_preset": m.get("output_preset"), "notes": m.get("notes", ""),
                     "cues": n, "current": d == cur})
     return {"current": cur, "changed": changed(cur) if cur else None, "projects": out, "show_dir": SHOW,
@@ -274,7 +274,7 @@ def settings(name, **fields):
     c = fields.get("composition")
     if c and os.path.dirname(c) == COMPOSITIONS:
         fields["composition"] = os.path.basename(c)        # by name: the same on both Macs
-    for k in ("live_set", "composition", "td_set", "output_preset", "notes"):
+    for k in ("live_set", "composition", "td_set", "output_preset", "live_host", "notes"):
         if k in fields:
             meta[k] = fields[k] or None if k != "notes" else fields[k] or ""
     _write_meta(name, meta)
@@ -558,6 +558,12 @@ class Host:
         self.player_mode = mode
         self.restarts = 0
         flags = ["--preview"] if mode == "test" else ["--live-only"]
+        # Live on another Mac (the project's live_host): ask AbletonOSC there.
+        # AbletonOSC streams the playhead to whichever machine last talked to it,
+        # so the stream comes here; nothing else on that Mac should talk to it.
+        live_host = (_meta(current()).get("live_host") or "").strip() if current() else ""
+        if live_host:
+            flags += ["--live-host", live_host]
 
         def run():
             quick = 0                              # crashes within seconds of starting, in a row
@@ -578,7 +584,8 @@ class Host:
                 time.sleep(1.0 + quick)
         self.player_thread = threading.Thread(target=run, daemon=True)
         self.player_thread.start()
-        self.note(f"started the player ({'follows Live and the timeline' if mode == 'test' else 'follows Live only'})")
+        self.note(f"started the player ({'follows Live and the timeline' if mode == 'test' else 'follows Live only'}"
+                  f"{', Live on ' + live_host if live_host else ''})")
 
     def stop_player(self):
         self.player_stop.set()
