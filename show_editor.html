@@ -3848,16 +3848,22 @@ function tick(){
   }
 }
 
-function previewLook(name){
+function previewLook(name, level = 1){
+  // the previz shows this when no Art-Net comes in (Resolume closed); `level`
+  // dims it, for fades; no name: the room dark
   const l = looks.looks.find(l => l.name === name);
+  const fixtures = {};
+  Object.entries(l ? (l.fixtures || {}) : {}).forEach(([n, v]) =>
+    fixtures[n] = Object.assign({}, v, {dim: Math.round((v.dim ?? 255) * level)}));
   fetch("preview.json", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({look:name || null, fixtures: l ? (l.fixtures || {}) : {},
-                          hold:true, t:Date.now()/1000})}).catch(() => {});
+    body: JSON.stringify({look:name || null, fixtures, hold:true, t:Date.now()/1000})}).catch(() => {});
 }
 
 function showRoomAt(bar, jumped){
   // the room's colours: a look on Lights, else the Light colour lane's look (the
   // presets themselves are white, so it's their colour that shows)
+  // the lane's cue at this bar: the latest one started, while it still plays
+  // (a lane that clears after its cue is dark once it ends)
   const latest = lane => {
     let best = null;
     for (const c of cues.cues){
@@ -3865,26 +3871,37 @@ function showRoomAt(bar, jumped){
       const b = cueBar(c);
       if (b !== null && b <= bar + 1e-6 && (!best || b > cueBar(best))) best = c;
     }
+    if (best && endMode(best) !== "hold" && bar >= cueBar(best) + (best.length_bars || 8)) return null;
     return best;
+  };
+  // how far up it is: its fade in, and its fade out where it clears
+  const levelOf = c => {
+    const fi = fadeInfo(c), b = cueBar(c), end = b + (c.length_bars || 8);
+    let k = 1;
+    if (fi && fi.fin > 0) k = Math.min(k, (bar - b) / fi.fin);
+    if (fi && fi.out > 0 && !fi.hasNext && endMode(c) === "clear") k = Math.min(k, (end - bar) / fi.out);
+    return Math.max(0, Math.min(1, k));
   };
   const isLookName = v => looks.looks.some(l => l.name === v);
   const lit = latest("lights"), tint = latest("colour");
   const best = lit && isLookName(lit.value) ? lit : tint && isLookName(tint.value) ? tint : lit;
   const name = best ? best.value : null;
-  if (name === shownLook && !jumped) return;
-  shownLook = name;
+  const level = best ? Math.round(levelOf(best) * 20) / 20 : 0;
+  const key = name + "@" + level;
+  if (key === shownLook && !jumped) return;
+  shownLook = key;
   const look = looks.looks.find(l => l.name === name);
   el("playing-look").textContent = name ? `${name}${look ? "" : "  (not in looks.json)"}` : "—";
   const fixtures = (look && look.fixtures) || {};
   const names = rigNames.length ? rigNames : Object.keys(fixtures).sort();
   el("lightstrip").innerHTML = names.map(n => {
     const v = fixtures[n] || {r:0,g:0,b:0,w:0,dim:0};
-    const k = (v.dim ?? 0) / 255;
+    const k = (v.dim ?? 0) / 255 * level;
     const c = [v.r + (v.w||0), v.g + (v.w||0)*0.92, v.b + (v.w||0)*0.82]
       .map(x => Math.round(Math.min(255, x) * k));
     return `<div title="${n}" style="background:rgb(${c.join(",")})"></div>`;
   }).join("");
-  if (name) previewLook(name);
+  previewLook(name, level);
 }
 
 // inspector tabs, remembered between visits
