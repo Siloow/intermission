@@ -464,7 +464,7 @@
    "name": "me-bars-breathe",
    "bars": 8,
    "category": "Show",
-   "what": "round you breathing warm, the bars a slow amber wave",
+   "what": "round you breathing warm, each its own; the bars a slow amber drift",
    "card": "me-bars-breathe.png",
    "colour": true
   },
@@ -498,27 +498,27 @@
   {
    "file": "full-energy.mp4",
    "name": "full-energy",
-   "bars": 4,
+   "bars": 8,
    "category": "Show",
-   "what": "every par and bar, a colour a bar, hit on every beat",
+   "what": "every par rose, every bar blue, each swelling on its own",
    "card": "full-energy.png",
    "colour": true
   },
   {
    "file": "full-drive.mp4",
    "name": "full-drive",
-   "bars": 2,
+   "bars": 8,
    "category": "Show",
-   "what": "the pars hard on 1 and 3, the bars chasing pixels",
+   "what": "every par rose and lower, the bars a slow blue drift",
    "card": "full-drive.png",
    "colour": true
   },
   {
    "file": "near-energy.mp4",
    "name": "near-energy",
-   "bars": 2,
+   "bars": 8,
    "category": "Show",
-   "what": "round you, the sides and the bars: a beam round you, pulsing",
+   "what": "round you, the sides and the bars: a slow beam round you",
    "card": "near-energy.png",
    "colour": true
   }
