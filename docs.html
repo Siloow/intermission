@@ -276,7 +276,13 @@ paths (<code>make_composition.py</code>, templates in <code>resolume/</code>): t
 four layers below, the Library on Base, what the Overlay lane uses on Overlay, the
 presets on Lights, TouchDesigner's Syphon feed on TD. Close Arena first; the old one
 goes to <code>Compositions/.backup/</code>. Column names and effects set by hand in
-Arena aren't carried over, so set them after, or not at all.</p>
+Arena aren't carried over, so set them after, or not at all.
+It also sets Arena up for the show on that Mac: the output preset (the project's,
+else <i>Intermission rig 1</i>, from the show folder's <code>resolume/</code>)
+installed and selected, so the picture goes to Syphon and the band to the
+Lumiverse; Arena's simple output off, so it never jumps full screen onto the
+projector when the HDMI goes in; and OSC input
+on, port 7000. The prefs it changes are kept in <code>Compositions/.backup/</code>.</p>
 <p>One layer per job, the same as the timeline's lanes. A lane then
 switches inside one layer, so Resolume crossfades it and the layer's own
 effects, blend mode and automation stay on whatever plays there.</p>

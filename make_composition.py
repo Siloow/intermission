@@ -19,6 +19,13 @@ It is written to ~/Documents/Resolume Arena/Compositions/<name> (default
 Intermission.avc). Arena must be closed: an open Arena would save its copy over
 the new one.
 
+It also sets Arena up for the show on this Mac (arena_setup): the Advanced
+Output preset from the show folder (resolume/Advanced Output/, "Intermission
+rig 1") installed and selected, so the picture goes to Syphon and the light
+band to the Lumiverse; Arena's simple output off (in simple mode Arena throws
+its output full screen onto any display that is plugged in, the projector
+included); OSC input on, port 7000 (the cue player). The prefs it changes are backed up to Compositions/.backup/.
+
     python3 make_composition.py              write Intermission.avc
     python3 make_composition.py --name X.avc write another
     python3 make_composition.py --dry-run    say what would go where
@@ -191,10 +198,61 @@ def arena_running():
                           capture_output=True).returncode == 0
 
 
-def make(name=DEFAULT_NAME, force=False):
-    """Write the composition; returns {path, backup, layers: {name: count}, ndi}."""
+ARENA = os.path.dirname(COMPOSITIONS)
+PREFS = os.path.join(ARENA, "Preferences")
+OUTPUT_PRESET = "Intermission rig 1"
+VERSION = '<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="19" microVersion="2" revision="33366"/>'
+
+
+def arena_setup(preset=None):
+    """Arena's output and OSC as the show needs them (Arena closed: it writes its
+    prefs back when it quits). Returns what changed, in words."""
+    preset = preset or OUTPUT_PRESET
+    m = re.search(r"<versionInfo [^>]*/>", open(os.path.join(PREFS, "config.xml")).read()) \
+        if os.path.isfile(os.path.join(PREFS, "config.xml")) else None
+    version = m.group(0) if m else VERSION
+    stamp = time.strftime("%Y-%m-%d %H.%M.%S")
+    changed = []
+
+    def put(path, text, what):
+        old = open(path, encoding="utf-8").read() if os.path.isfile(path) else None
+        if old is not None and old.strip() == text.strip():
+            return
+        if old is not None:
+            bak = os.path.join(COMPOSITIONS, ".backup", f"Arena prefs {stamp}")
+            os.makedirs(bak, exist_ok=True)
+            shutil.copy2(path, os.path.join(bak, os.path.basename(path)))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(path + ".tmp", path)
+        changed.append(what)
+
+    src = os.path.join(showfolder.root(), "resolume", "Advanced Output", preset + ".xml")
+    if os.path.isfile(src):
+        put(os.path.join(ARENA, "Presets", "Advanced Output", preset + ".xml"),
+            open(src, encoding="utf-8").read(), f"output preset “{preset}” installed")
+    put(os.path.join(PREFS, "AdvancedOutput.xml"),
+        f'<?xml version="1.0" encoding="utf-8"?>\n<ScreenSetup name="ScreenSetup" presetFile="{xml_attr(preset)}">\n'
+        f'\t{version}\n</ScreenSetup>\n', f"output “{preset}” selected")
+    put(os.path.join(PREFS, "SimpleOutput.xml"),
+        '<?xml version="1.0" encoding="utf-8"?>\n<SimpleSetup advancedModeEnabled="1">\n\t<Outputs/>\n</SimpleSetup>\n',
+        "simple output off (no full screen on the projector)")
+    osc = os.path.join(PREFS, "osc.xml")
+    out_el = '<Output enabled="0" sendBundles="0" targetType="2" targetPort="7001" targetAddress="127.0.0.1"/>'
+    if os.path.isfile(osc):
+        m = re.search(r"<Output [^>]*/>", open(osc, encoding="utf-8").read())
+        out_el = m.group(0) if m else out_el
+    put(osc, f'<?xml version="1.0" encoding="utf-8"?>\n<OscController>\n\t{version}\n'
+             f'\t<Input Enabled="1" Port="7000"/>\n\t{out_el}\n</OscController>\n', "OSC input on (7000)")
+    return changed
+
+
+def make(name=DEFAULT_NAME, force=False, preset=None):
+    """Write the composition; returns {path, backup, layers: {name: count}, ndi, arena}."""
     if arena_running() and not force:
         raise RuntimeError("close Arena first: it would save its own copy over the new composition")
+    arena = [] if arena_running() else arena_setup(preset)
     layout = plan()
     text = build(layout)
     from xml.dom import minidom
@@ -213,6 +271,7 @@ def make(name=DEFAULT_NAME, force=False):
     names = {v: k for k, v in LAYERS.items()}
     src, note = td_source()
     return {"path": out, "backup": backup, "td": f"{src}: {layout[LAYERS['td']][0]['name']}", "note": note,
+            "arena": arena,
             "layers": {names[i]: len(layout[i]) for i in sorted(layout)}}
 
 
@@ -238,6 +297,8 @@ def main():
         print(f"  note: {r['note']}")
     if r["backup"]:
         print(f"  the old one: {r['backup']}")
+    for c in r["arena"]:
+        print(f"  Arena: {c}")
 
 
 if __name__ == "__main__":

@@ -259,7 +259,7 @@ def make_composition(name):
     meta = _meta(name)
     cur = meta.get("composition")
     target = os.path.basename(cur) if cur and os.path.dirname(composition_path(cur)) == COMPOSITIONS else mc.DEFAULT_NAME
-    out = mc.make(target)
+    out = mc.make(target, preset=meta.get("output_preset") or None)
     meta["composition"] = os.path.basename(out["path"])
     _write_meta(name, meta)
     out["backup"] = out["backup"] and os.path.relpath(out["backup"], COMPOSITIONS)

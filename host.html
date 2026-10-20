@@ -107,7 +107,7 @@
             <input id="s-livehost" placeholder="e.g. Sils-MacBook-Pro.local">
             <span class="hint dim">both Macs on the same network; AbletonOSC on that Mac answers this one</span></div>
           <div class="fld"><label>Advanced Output preset <span class="dim">(load it yourself: Arena can't be told)</span></label>
-            <input id="s-preset" placeholder="Intermission"></div>
+            <input id="s-preset" placeholder="Intermission rig 1"></div>
           <div class="fld"><label>Notes</label><textarea id="s-notes" placeholder="what this version is"></textarea></div>
         </div>
       </section>
@@ -270,7 +270,7 @@ el("make-comp").onclick = async () => {
     const r = await post("/projects/make-composition", {name: projects.current});
     el("make-note").textContent = `${r.path.split("/").pop()}: TD ${r.layers.td} · Base ${r.layers.screen} · ` +
       `Overlay ${r.layers.overlay} · Lights ${r.layers.lights} · TD over ${r.td}` + (r.backup ? ` · the old one: .backup/${r.backup}` : "") +
-      (r.note ? ` · ${r.note}` : "");
+      (r.note ? ` · ${r.note}` : "") + (r.arena && r.arena.length ? ` · Arena: ${r.arena.join(", ")}` : "");
     await loadProjects();
   } catch(e){ el("make-note").textContent = e.message; }
 };
