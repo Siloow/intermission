@@ -34,7 +34,8 @@ SHOW = showfolder.root()                # the plan files live here, with the sho
 PROJECTS = os.path.join(SHOW, "projects")
 CURRENT = os.path.join(PROJECTS, ".current")
 AUTOSAVE = os.path.join(PROJECTS, ".autosave")
-PROJECT_FILES = ("show.json", "cues.json", "rig.json", "looks.json", "osc_map.json", "library.json")
+PROJECT_FILES = ("show.json", "cues.json", "rig.json", "looks.json", "osc_map.json", "library.json",
+                 "analysis.json")         # the music analysis of the project's bounce
 KEEP_AUTOSAVES = 30
 LIVE_DIR = os.path.join(HERE, ".live")
 PLAYER_PORT = 11001                     # the player listens here (Live's replies, the timeline, us)
