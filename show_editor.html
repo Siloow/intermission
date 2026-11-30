@@ -328,7 +328,8 @@
           <button id="drive" title="let ▶ drive the show: the player fires cues and automation from this playhead, so Resolume and Blender follow the bounce. Live wins whenever it plays.">Drive</button>
           <button id="follow" title="mirror what cue_player is doing">Follow Live</button>
           <select id="audio-file" title="the bounce to play along with"></select>
-          <input id="audio-offset" type="number" step="0.01" title="seconds before bar 1 in the bounce">
+          <label class="readout" for="audio-offset" title="where bar 1 is in the bounce, in seconds: the sync between the bounce and the bars">bar 1 at</label>
+          <input id="audio-offset" type="number" step="0.01" title="where bar 1 is in the bounce, in seconds: the sync between the bounce and the bars"><span class="readout">s</span>
         </span>
         <span class="readout" id="clock">—</span>
         <span class="divider"></span>
@@ -1185,8 +1186,14 @@ function save(){
   }, 200);
 }
 
-function snapshot(){ return JSON.stringify({c: cues.cues, a: cues.automation}); }
-function restore(json){ const d = JSON.parse(json); cues.cues = d.c; cues.automation = d.a || []; }
+function snapshot(){ return JSON.stringify({c: cues.cues, a: cues.automation, au: cues.audio}); }
+function restore(json){
+  const d = JSON.parse(json); cues.cues = d.c; cues.automation = d.a || [];
+  if (d.au && cues.audio && d.au.offset_seconds !== cues.audio.offset_seconds){   // the bounce's sync, undone
+    cues.audio.offset_seconds = d.au.offset_seconds;
+    el("audio-offset").value = offset(); drawWave(); drawOverview(lastBar ?? undefined);
+  }
+}
 function mark(){                     // snapshot before a change
   undo.push(snapshot());
   if (undo.length > 200) undo.shift();
@@ -3666,7 +3673,8 @@ el("audio-file").addEventListener("change", () => {
   loadPeaks(cues.audio.file);
 });
 el("audio-offset").addEventListener("change", () => {
-  cues.audio.offset_seconds = +el("audio-offset").value || 0; save(); drawWave(); drawOverview(lastBar ?? undefined);
+  mark();                                      // the sync moves every bar against the bounce: undoable
+  cues.audio.offset_seconds = +el("audio-offset").value || 0; el("audio-offset").blur(); save(); drawWave(); drawOverview(lastBar ?? undefined);
 });
 
 // the bounce's waveform, under the sections. The timeline is far wider than a

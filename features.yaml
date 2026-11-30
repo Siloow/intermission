@@ -29,8 +29,8 @@ features:
     status: shipped
   - id: offset-field
     area: timeline
-    name: Bounce sync offset labelled, in the Show tab, and undoable
-    status: planned
+    name: Bounce sync offset labelled and undoable
+    status: shipped
   - id: go-to-bar
     area: timeline
     name: Go to a bar by typing it; the overview moves the playhead
