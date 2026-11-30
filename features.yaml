@@ -88,7 +88,7 @@ features:
   - id: host-delete
     area: host
     name: Delete kept clear of Load in the project list
-    status: planned
+    status: shipped
 
   # prep
   - id: new-bounce

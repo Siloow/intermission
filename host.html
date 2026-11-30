@@ -28,6 +28,10 @@
   table.list tr.on td{background:var(--accent-soft)}
   table.list td.dim{color:var(--text-3)}
   table.list td:last-child{text-align:right;white-space:nowrap}
+  /* Load above Delete, so Delete never ends up cut off at the panel's edge next to Load */
+  table.list .acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  table.list .pnote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  table.list td.set{overflow-wrap:anywhere}
   .fld{margin-bottom:var(--s2)}
   .fld label{display:block;color:var(--text-2);font-size:var(--fs-sm);margin-bottom:3px}
   .fld input,.fld select,.fld textarea{width:100%;box-sizing:border-box}
@@ -176,11 +180,11 @@ function drawProjects(){
   el("save").disabled = !p.current;
   el("projects").innerHTML = p.projects.length
     ? `<tr><th>Project</th><th>Saved</th><th>Cues</th><th>Live set · composition</th><th></th></tr>` +
-      p.projects.map(x => `<tr class="${x.current ? "on" : ""}"><td><b>${esc(x.name)}</b>${x.notes ? `<br><span class="dim">${esc(x.notes)}</span>` : ""}</td>` +
+      p.projects.map(x => `<tr class="${x.current ? "on" : ""}"><td><b>${esc(x.name)}</b>${x.notes ? `<span class="dim pnote" title="${esc(x.notes)}">${esc(x.notes)}</span>` : ""}</td>` +
         `<td class="dim">${esc(x.saved || "")}</td><td class="dim">${x.cues}</td>` +
-        `<td class="dim">${esc(base(x.live_set) || "—")}<br>${esc(base(x.composition) || "—")}</td>` +
-        `<td style="white-space:nowrap">${x.current ? `<span class="badge ok">open</span>` : `<button data-load="${esc(x.name)}">Load</button>`} ` +
-        `<button class="ghost" data-delete="${esc(x.name)}" title="delete this saved project — what's loaded stays as it is; a copy goes to projects/.autosave">Delete</button></td></tr>`).join("")
+        `<td class="dim set">${esc(base(x.live_set) || "—")}<br>${esc(base(x.composition) || "—")}</td>` +
+        `<td><div class="acts">${x.current ? `<span class="badge ok">open</span>` : `<button data-load="${esc(x.name)}">Load</button>`}` +
+        `<button class="ghost" data-delete="${esc(x.name)}" title="delete this saved project — what's loaded stays as it is; a copy goes to projects/.autosave">Delete</button></div></td></tr>`).join("")
     : `<tr><td class="dim">No projects yet. <b>Save as…</b> keeps what you have now as the first one.</td></tr>`;
   // settings of the open project
   el("settings").style.display = cur ? "" : "none";
