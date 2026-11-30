@@ -68,7 +68,7 @@ features:
   - id: project-analysis
     area: host
     name: A project keeps its music analysis
-    status: planned
+    status: shipped
   - id: one-show-path
     area: host
     name: One show-night path (Live.command does what The show does)
