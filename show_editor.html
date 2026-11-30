@@ -3206,6 +3206,9 @@ el("dup").onclick = duplicateSelected;
 addEventListener("keydown", e => {
   if (/input|textarea|select/i.test(e.target.tagName)){
     if (e.key === "Escape"){ e.target.blur(); el("shape").hidden = true; el("tpick").hidden = true; }
+    // Enter in a field of the side panel sets it and hands the keys back to the
+    // timeline, so space plays and ⌘Z undoes instead of typing into the field
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.closest(".inspector-body")) e.target.blur();
     return;
   }
   const k = e.key.toLowerCase();

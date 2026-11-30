@@ -42,7 +42,7 @@ features:
   - id: enter-leaves-field
     area: timeline
     name: Enter in the Cue tab leaves the field, so space and undo work
-    status: planned
+    status: shipped
   - id: stale-reload
     area: timeline
     name: A Reload button when the plan changed on disk
