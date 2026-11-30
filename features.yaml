@@ -69,6 +69,10 @@ features:
     area: host
     name: A project keeps its music analysis
     status: shipped
+  - id: live-command-live-host
+    area: host
+    name: Live.command and its check find Live on another Mac
+    status: shipped
   - id: one-show-path
     area: host
     name: One show-night path (Live.command does what The show does)
@@ -80,7 +84,7 @@ features:
   - id: checklist-from-rig
     area: host
     name: The hand checklist follows the rig
-    status: planned
+    status: shipped
   - id: host-delete
     area: host
     name: Delete kept clear of Load in the project list

@@ -115,6 +115,16 @@ def running_player():
     return None
 
 
+def live_host():
+    """Where Live runs: the loaded project's "Live on another Mac", else this Mac."""
+    try:
+        name = open(os.path.join(SHOW, "projects", ".current")).read().strip()
+        host = load(os.path.join(SHOW, "projects", name, "project.json"), {}).get("live_host")
+    except OSError:
+        host = None
+    return (host or "").strip() or "127.0.0.1"
+
+
 def check_live(show):
     ps = running_player()
     if ps is not None:
@@ -128,9 +138,11 @@ def check_live(show):
                        ("" if ps.get("playing") else " (stopped)"))
         return say(FAIL, "Ableton Live: not answering the player",
                    "Open the show set, and check Preferences → Link/Tempo/MIDI → Control Surface: AbletonOSC.")
+    host = live_host()
+    where = "" if host == "127.0.0.1" else f" on {host}"
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.bind(("127.0.0.1", LIVE_OUT))
+        s.bind(("127.0.0.1" if host == "127.0.0.1" else "0.0.0.0", LIVE_OUT))
     except OSError:
         s.close()
         return say(WARN, f"Live: port {LIVE_OUT} is taken by something that isn't reporting",
@@ -139,23 +151,24 @@ def check_live(show):
     tempo = None
     try:
         for _ in range(3):                           # Live can be slow to answer the first time
-            s.sendto(osc_encode("/live/song/get/tempo", []), ("127.0.0.1", LIVE_IN))
+            s.sendto(osc_encode("/live/song/get/tempo", []), (host, LIVE_IN))
             try:
                 for addr, args in osc_decode(s.recv(4096)):
                     if addr == "/live/song/get/tempo" and args:
                         tempo = float(args[0])
-            except (socket.timeout, ValueError):
+            except (socket.timeout, ValueError, OSError):
                 pass
             if tempo is not None:
                 break
     finally:
         s.close()
     if tempo is None:
-        return say(FAIL, "Ableton Live: no answer from AbletonOSC",
-                   "Open the show set, and check Preferences → Link/Tempo/MIDI → Control Surface: AbletonOSC.")
+        return say(FAIL, f"Ableton Live{where}: no answer from AbletonOSC",
+                   "Open the show set" + (f" on {host} (same network)" if where else "") +
+                   ", and check Preferences → Link/Tempo/MIDI → Control Surface: AbletonOSC.")
     planned = (show or {}).get("tempo") or ((show or {}).get("songs") or [{}])[0].get("tempo")
     note = f" (show.json says {planned:g})" if planned and abs(planned - tempo) > 0.01 else ""
-    say(OK if not note else WARN, f"Ableton Live: answering, {tempo:g} bpm{note}",
+    say(OK if not note else WARN, f"Ableton Live{where}: answering, {tempo:g} bpm{note}",
         "The set's tempo differs from the last sync — run sync_show.py if the music changed." if note else None)
 
 
@@ -176,6 +189,25 @@ def check_plan(show, cues):
     if age > 7:
         say(WARN, f"show.json was synced {age:.0f} days ago",
             "If the arrangement changed since: python3 sync_show.py --als-dir ~/Music")
+
+
+# ------------------------------------------------------------------ rig ----
+def rig_checklist():
+    """What to look for when identifying the lights, from the rig as it is now."""
+    fixtures = load(os.path.join(SHOW, "rig.json"), {}).get("fixtures", [])
+    ours = [f["name"] for f in fixtures if (f.get("control") or "resolume") == "resolume"]
+    other = [f["name"] for f in fixtures if (f.get("control") or "resolume") != "resolume"]
+    out = []
+    def runs(names):                             # PAR_01 … PAR_12, BAR_01 … BAR_04
+        groups = {}
+        for n in names:
+            groups.setdefault(n.split("_")[0], []).append(n)
+        return ", ".join(g[0] if len(g) == 1 else f"{g[0]}–{g[-1]}" for g in groups.values())
+    if ours:
+        out.append(f"fire identify on the lights layer: {runs(ours)} light in order")
+    if other:
+        out.append(f"{runs(other)}: not from Resolume — check them on their own desk")
+    return out
 
 
 # ---------------------------------------------------------------- stale ----
@@ -205,9 +237,10 @@ def main():
     if mode == "live":
         print("\n  by hand, once, in Resolume:")
         print("    □ Lumiverse Art-Net goes to the venue's node, not 127.0.0.1")
-        print("    □ the screen output is on the projector, fullscreen")
+        print("    □ the Advanced Output preset is loaded and the picture reaches the projector")
         print("    □ Ableton Link is on (clips stay in tempo)")
-        print("    □ fire identify on the lights layer: pars light 1 → 6 in order")
+        for line in rig_checklist():
+            print("    □ " + line)
     print()
     return problems
 
