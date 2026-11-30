@@ -3294,6 +3294,18 @@ function openPick(c){
   el("pick-q").focus();
 }
 function closePick(){ pick = null; el("pick").hidden = true; }
+// Escape: close, and a cue left with nothing in it (just made, nothing chosen) goes
+// again rather than staying as an empty "✗ cue". Undo brings it back.
+function cancelPick(){
+  const c = pick && byId(pick.id);
+  closePick();
+  if (c && !String(c.value ?? "").trim() && !String(c.note ?? "").trim()){
+    mark();
+    cues.cues = cues.cues.filter(x => x.id !== c.id);
+    selSet.delete(c.id); if (primary && primary.id === c.id) primary = null;
+    draw(); save();
+  }
+}
 function pickFiltered(){
   const q = el("pick-q").value.trim().toLowerCase();
   return q ? pick.opts.filter(o => o.label.toLowerCase().includes(q)) : pick.opts;
@@ -3370,7 +3382,7 @@ el("pick-q").addEventListener("keydown", e => {
     const q = el("pick-q").value.trim().toLowerCase();
     const exact = list.find(o => o.label.toLowerCase() === q);
     choosePick(exact || (list.length ? list[pick.hi] : null)); }
-  else if (e.key === "Escape"){ e.preventDefault(); closePick(); }
+  else if (e.key === "Escape"){ e.preventDefault(); cancelPick(); }
 });
 el("pick-list").addEventListener("pointerdown", e => {
   const d = e.target.closest(".po"); if (!d || !pick) return;
@@ -3398,7 +3410,8 @@ el("pick-fadeout").addEventListener("click", e => {
   el("pick-q").focus();
 });
 el("pick-note").addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); e.target.blur(); closePick(); }
+  if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); closePick(); }
+  else if (e.key === "Escape"){ e.preventDefault(); e.target.blur(); cancelPick(); }
 });
 el("pick-note").addEventListener("change", () => {
   const c = pick && byId(pick.id); if (!c) return;

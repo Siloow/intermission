@@ -38,7 +38,7 @@ features:
   - id: escape-new-cue
     area: timeline
     name: Escape on a new cue removes it
-    status: planned
+    status: shipped
   - id: enter-leaves-field
     area: timeline
     name: Enter in the Cue tab leaves the field, so space and undo work
