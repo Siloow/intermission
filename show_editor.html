@@ -346,7 +346,8 @@
         <button id="fit" title="the whole show at once: every bar, every layer, automation folded (F)">Fit</button>
         <span class="spacer"></span>
         <span class="readout" id="summary">loading</span>
-        <span class="float" id="status">cues.json <b id="save">…</b></span>
+        <span class="float" id="status">plan <b id="save">…</b>
+          <button id="reload-plan" hidden title="load the plan as it is on disk now; the edit that couldn't be saved is dropped">Reload</button></span>
       </div>
       <div id="overview" title="the whole set · drag the frame to move, its edges to zoom · ⌘-drag up/down to zoom · click to jump there"><canvas></canvas></div>
       <div id="scroll"><div id="tl"></div></div>
@@ -586,6 +587,7 @@ async function postJson(name, body){
   const out = await r.json().catch(() => ({}));
   if (r.status === 409){
     stale = true;
+    el("reload-plan").hidden = false;
     throw new Error("changed elsewhere — reload");
   }
   if (!r.ok) throw new Error(out.error || r.statusText);
@@ -1168,11 +1170,13 @@ async function load(){
   draw();
 }
 
+el("reload-plan").onclick = () => location.reload();
 let saveTimer = null;
 function save(){
   clearTimeout(saveTimer);
   if (stale){                        // someone else saved: nothing more is written until a reload
     el("save").textContent = "changed elsewhere — reload (this edit isn't saved)";
+    el("reload-plan").hidden = false;
     el("status").classList.add("err");
     return;
   }

@@ -46,7 +46,7 @@ features:
   - id: stale-reload
     area: timeline
     name: A Reload button when the plan changed on disk
-    status: planned
+    status: shipped
   - id: remember-zoom
     area: timeline
     name: Remember the zoom and fold empty lanes
