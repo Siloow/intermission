@@ -29,8 +29,8 @@ features:
     status: shipped
   - id: offset-field
     area: timeline
-    name: Bounce sync offset labelled, in the Show tab, and undoable
-    status: planned
+    name: Bounce sync offset labelled and undoable
+    status: shipped
   - id: go-to-bar
     area: timeline
     name: Go to a bar by typing it; the overview moves the playhead
@@ -38,15 +38,15 @@ features:
   - id: escape-new-cue
     area: timeline
     name: Escape on a new cue removes it
-    status: planned
+    status: shipped
   - id: enter-leaves-field
     area: timeline
     name: Enter in the Cue tab leaves the field, so space and undo work
-    status: planned
+    status: shipped
   - id: stale-reload
     area: timeline
     name: A Reload button when the plan changed on disk
-    status: planned
+    status: shipped
   - id: remember-zoom
     area: timeline
     name: Remember the zoom and fold empty lanes

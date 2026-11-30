@@ -328,7 +328,8 @@
           <button id="drive" title="let ▶ drive the show: the player fires cues and automation from this playhead, so Resolume and Blender follow the bounce. Live wins whenever it plays.">Drive</button>
           <button id="follow" title="mirror what cue_player is doing">Follow Live</button>
           <select id="audio-file" title="the bounce to play along with"></select>
-          <input id="audio-offset" type="number" step="0.01" title="seconds before bar 1 in the bounce">
+          <label class="readout" for="audio-offset" title="where bar 1 is in the bounce, in seconds: the sync between the bounce and the bars">bar 1 at</label>
+          <input id="audio-offset" type="number" step="0.01" title="where bar 1 is in the bounce, in seconds: the sync between the bounce and the bars"><span class="readout">s</span>
         </span>
         <span class="readout" id="clock">—</span>
         <span class="divider"></span>
@@ -345,7 +346,8 @@
         <button id="fit" title="the whole show at once: every bar, every layer, automation folded (F)">Fit</button>
         <span class="spacer"></span>
         <span class="readout" id="summary">loading</span>
-        <span class="float" id="status">cues.json <b id="save">…</b></span>
+        <span class="float" id="status">plan <b id="save">…</b>
+          <button id="reload-plan" hidden title="load the plan as it is on disk now; the edit that couldn't be saved is dropped">Reload</button></span>
       </div>
       <div id="overview" title="the whole set · drag the frame to move, its edges to zoom · ⌘-drag up/down to zoom · click to jump there"><canvas></canvas></div>
       <div id="scroll"><div id="tl"></div></div>
@@ -585,6 +587,7 @@ async function postJson(name, body){
   const out = await r.json().catch(() => ({}));
   if (r.status === 409){
     stale = true;
+    el("reload-plan").hidden = false;
     throw new Error("changed elsewhere — reload");
   }
   if (!r.ok) throw new Error(out.error || r.statusText);
@@ -1167,11 +1170,13 @@ async function load(){
   draw();
 }
 
+el("reload-plan").onclick = () => location.reload();
 let saveTimer = null;
 function save(){
   clearTimeout(saveTimer);
   if (stale){                        // someone else saved: nothing more is written until a reload
     el("save").textContent = "changed elsewhere — reload (this edit isn't saved)";
+    el("reload-plan").hidden = false;
     el("status").classList.add("err");
     return;
   }
@@ -1185,8 +1190,14 @@ function save(){
   }, 200);
 }
 
-function snapshot(){ return JSON.stringify({c: cues.cues, a: cues.automation}); }
-function restore(json){ const d = JSON.parse(json); cues.cues = d.c; cues.automation = d.a || []; }
+function snapshot(){ return JSON.stringify({c: cues.cues, a: cues.automation, au: cues.audio}); }
+function restore(json){
+  const d = JSON.parse(json); cues.cues = d.c; cues.automation = d.a || [];
+  if (d.au && cues.audio && d.au.offset_seconds !== cues.audio.offset_seconds){   // the bounce's sync, undone
+    cues.audio.offset_seconds = d.au.offset_seconds;
+    el("audio-offset").value = offset(); drawWave(); drawOverview(lastBar ?? undefined);
+  }
+}
 function mark(){                     // snapshot before a change
   undo.push(snapshot());
   if (undo.length > 200) undo.shift();
@@ -3199,6 +3210,9 @@ el("dup").onclick = duplicateSelected;
 addEventListener("keydown", e => {
   if (/input|textarea|select/i.test(e.target.tagName)){
     if (e.key === "Escape"){ e.target.blur(); el("shape").hidden = true; el("tpick").hidden = true; }
+    // Enter in a field of the side panel sets it and hands the keys back to the
+    // timeline, so space plays and ⌘Z undoes instead of typing into the field
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.closest(".inspector-body")) e.target.blur();
     return;
   }
   const k = e.key.toLowerCase();
@@ -3287,6 +3301,18 @@ function openPick(c){
   el("pick-q").focus();
 }
 function closePick(){ pick = null; el("pick").hidden = true; }
+// Escape: close, and a cue left with nothing in it (just made, nothing chosen) goes
+// again rather than staying as an empty "✗ cue". Undo brings it back.
+function cancelPick(){
+  const c = pick && byId(pick.id);
+  closePick();
+  if (c && !String(c.value ?? "").trim() && !String(c.note ?? "").trim()){
+    mark();
+    cues.cues = cues.cues.filter(x => x.id !== c.id);
+    selSet.delete(c.id); if (primary && primary.id === c.id) primary = null;
+    draw(); save();
+  }
+}
 function pickFiltered(){
   const q = el("pick-q").value.trim().toLowerCase();
   return q ? pick.opts.filter(o => o.label.toLowerCase().includes(q)) : pick.opts;
@@ -3363,7 +3389,7 @@ el("pick-q").addEventListener("keydown", e => {
     const q = el("pick-q").value.trim().toLowerCase();
     const exact = list.find(o => o.label.toLowerCase() === q);
     choosePick(exact || (list.length ? list[pick.hi] : null)); }
-  else if (e.key === "Escape"){ e.preventDefault(); closePick(); }
+  else if (e.key === "Escape"){ e.preventDefault(); cancelPick(); }
 });
 el("pick-list").addEventListener("pointerdown", e => {
   const d = e.target.closest(".po"); if (!d || !pick) return;
@@ -3391,7 +3417,8 @@ el("pick-fadeout").addEventListener("click", e => {
   el("pick-q").focus();
 });
 el("pick-note").addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); e.target.blur(); closePick(); }
+  if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); closePick(); }
+  else if (e.key === "Escape"){ e.preventDefault(); e.target.blur(); cancelPick(); }
 });
 el("pick-note").addEventListener("change", () => {
   const c = pick && byId(pick.id); if (!c) return;
@@ -3666,7 +3693,8 @@ el("audio-file").addEventListener("change", () => {
   loadPeaks(cues.audio.file);
 });
 el("audio-offset").addEventListener("change", () => {
-  cues.audio.offset_seconds = +el("audio-offset").value || 0; save(); drawWave(); drawOverview(lastBar ?? undefined);
+  mark();                                      // the sync moves every bar against the bounce: undoable
+  cues.audio.offset_seconds = +el("audio-offset").value || 0; el("audio-offset").blur(); save(); drawWave(); drawOverview(lastBar ?? undefined);
 });
 
 // the bounce's waveform, under the sections. The timeline is far wider than a
