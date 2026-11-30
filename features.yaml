@@ -84,7 +84,7 @@ features:
   - id: checklist-from-rig
     area: host
     name: The hand checklist follows the rig
-    status: planned
+    status: shipped
   - id: host-delete
     area: host
     name: Delete kept clear of Load in the project list

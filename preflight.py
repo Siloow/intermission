@@ -191,6 +191,25 @@ def check_plan(show, cues):
             "If the arrangement changed since: python3 sync_show.py --als-dir ~/Music")
 
 
+# ------------------------------------------------------------------ rig ----
+def rig_checklist():
+    """What to look for when identifying the lights, from the rig as it is now."""
+    fixtures = load(os.path.join(SHOW, "rig.json"), {}).get("fixtures", [])
+    ours = [f["name"] for f in fixtures if (f.get("control") or "resolume") == "resolume"]
+    other = [f["name"] for f in fixtures if (f.get("control") or "resolume") != "resolume"]
+    out = []
+    def runs(names):                             # PAR_01 … PAR_12, BAR_01 … BAR_04
+        groups = {}
+        for n in names:
+            groups.setdefault(n.split("_")[0], []).append(n)
+        return ", ".join(g[0] if len(g) == 1 else f"{g[0]}–{g[-1]}" for g in groups.values())
+    if ours:
+        out.append(f"fire identify on the lights layer: {runs(ours)} light in order")
+    if other:
+        out.append(f"{runs(other)}: not from Resolume — check them on their own desk")
+    return out
+
+
 # ---------------------------------------------------------------- stale ----
 def check_stale():
     if running_player() is not None:
@@ -218,9 +237,10 @@ def main():
     if mode == "live":
         print("\n  by hand, once, in Resolume:")
         print("    □ Lumiverse Art-Net goes to the venue's node, not 127.0.0.1")
-        print("    □ the screen output is on the projector, fullscreen")
+        print("    □ the Advanced Output preset is loaded and the picture reaches the projector")
         print("    □ Ableton Link is on (clips stay in tempo)")
-        print("    □ fire identify on the lights layer: pars light 1 → 6 in order")
+        for line in rig_checklist():
+            print("    □ " + line)
     print()
     return problems
 
