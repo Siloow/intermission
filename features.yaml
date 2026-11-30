@@ -1,0 +1,103 @@
+# Every feature and where it stands. Status: planned, building, testing, shipped, dropped.
+# Change a status in the same commit as the work that changes it (see DEVELOPMENT.md).
+
+name: Intermission
+
+areas:
+  - id: timeline
+    name: The show timeline (planning cues and automation)
+  - id: host
+    name: Host, projects and the show night
+  - id: prep
+    name: Getting the music, visuals and lights ready
+  - id: housekeeping
+    name: Keeping the show folder and the Macs tidy
+
+features:
+  # timeline
+  - id: cue-lanes
+    area: timeline
+    name: Cues on lanes, anchored to Live's sections
+    status: shipped
+  - id: automation-lanes
+    area: timeline
+    name: Automation lanes that fold, speak units and shape by segment
+    status: shipped
+  - id: checks-tab
+    area: timeline
+    name: Checks for what would go wrong in the room
+    status: shipped
+  - id: offset-field
+    area: timeline
+    name: Bounce sync offset labelled, in the Show tab, and undoable
+    status: planned
+  - id: go-to-bar
+    area: timeline
+    name: Go to a bar by typing it; the overview moves the playhead
+    status: planned
+  - id: escape-new-cue
+    area: timeline
+    name: Escape on a new cue removes it
+    status: planned
+  - id: enter-leaves-field
+    area: timeline
+    name: Enter in the Cue tab leaves the field, so space and undo work
+    status: planned
+  - id: stale-reload
+    area: timeline
+    name: A Reload button when the plan changed on disk
+    status: planned
+  - id: remember-zoom
+    area: timeline
+    name: Remember the zoom and fold empty lanes
+    status: planned
+  - id: saved-state
+    area: timeline
+    name: Say when the project itself has unsaved changes
+    status: planned
+
+  # host
+  - id: projects
+    area: host
+    name: Projects you save, load and switch between
+    status: shipped
+  - id: live-host
+    area: host
+    name: Live on another Mac
+    status: shipped
+  - id: project-analysis
+    area: host
+    name: A project keeps its music analysis
+    status: planned
+  - id: one-show-path
+    area: host
+    name: One show-night path (Live.command does what The show does)
+    status: planned
+  - id: preflight-td
+    area: host
+    name: The check before the show covers TouchDesigner, Syphon and the controller
+    status: planned
+  - id: checklist-from-rig
+    area: host
+    name: The hand checklist follows the rig
+    status: planned
+  - id: host-delete
+    area: host
+    name: Delete kept clear of Load in the project list
+    status: planned
+
+  # prep
+  - id: new-bounce
+    area: prep
+    name: A New bounce button (sync locators, copy, analyse)
+    status: planned
+  - id: one-plan-owner
+    area: prep
+    name: Plan scripts write a first draft and never overwrite hand edits
+    status: planned
+
+  # housekeeping
+  - id: fresh-logs
+    area: housekeeping
+    name: Logs start fresh each run
+    status: planned
